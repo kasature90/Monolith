@@ -76,6 +76,7 @@ public sealed partial class ShipSensorsSystem
             if (_flights.Add(flight))
             {
                 flight.Contacts.Clear();
+                flight.Excluded.Clear();
                 flight.Targets.Clear();
                 Array.Clear(flight.Counts);
             }
@@ -221,7 +222,8 @@ public sealed partial class ShipSensorsSystem
             if (!TryComp<SandboxMissileComponent>(uid, out var missile) || missile.Holding ||
                 !TryComp<TargetSeekingComponent>(uid, out var seeker))
                 continue;
-            if (missile.Target is { } previous && flight.Excluded.Contains(previous))
+            if (missile.Target is { } previous && flight.Plan.Company != null &&
+                (!Exists(previous) || !MatchesSandboxCompany(flight, previous, false)))
             {
                 missile.Target = null;
                 missile.Spread = 0;

@@ -1,0 +1,64 @@
+- type: entity
+  parent: [BaseMachinePowered, ConstructibleMachine, BaseDataFarmService]
+  id: SandboxServer
+  name: Sandbox guidance server
+  description: Shares its processing power with every Sandbox mission planner on the ship. Needs regular maintenance.
+  components:
+  - type: SandboxServer
+    capacity: 24
+  - type: Machine
+    board: SandboxServerCircuitboard
+  - type: ApcPowerReceiver
+    powerLoad: 12000
+  - type: Sprite
+    sprite: _Mono/Structures/Machines/sandbox_server.rsi
+    offset: 0, 0.5
+    layers:
+    - state: rack
+      map: ["enum.PowerDeviceVisualLayers.Powered"]
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.PowerDeviceVisuals.Powered:
+        enum.PowerDeviceVisualLayers.Powered:
+          True: { state: rack_on }
+          False: { state: rack }
+  - type: AmbientOnPowered
+  - type: AmbientSound
+    volume: -9
+    range: 5
+    sound:
+      path: /Audio/Ambience/Objects/server_fans.ogg
+  - type: ShipRepairable
+    repairTime: 10
+    repairCost: 25
+
+- type: entity
+  parent: BaseMachineCircuitboard
+  id: SandboxServerCircuitboard
+  name: Sandbox guidance server board
+  components:
+  - type: Sprite
+    state: security
+  - type: MachineBoard
+    prototype: SandboxServer
+    requirements:
+      Capacitor: 2
+      Manipulator: 2
+    stackRequirements:
+      Glass: 10
+      Steel: 10
+    tagRequirements:
+      MicroprocessorEconomy1:
+        amount: 4
+        defaultPrototype: MicroprocessorEconomy1
+
+- type: latheRecipe
+  parent: BaseGoldCircuitboardRecipe
+  id: SandboxServerCircuitboard
+  result: SandboxServerCircuitboard
+  materials:
+    Gold: 1000
+    Iridite: 1000
+    Glass: 500
+    Copper: 500

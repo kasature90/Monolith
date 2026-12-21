@@ -76,6 +76,8 @@
     - SandboxCruiseMissiles
   - type: Item
     size: Huge
+  - type: SandboxLoad
+    delay: 8
   - type: CartridgeAmmo
     proto: ShipMissileSandboxHE
     deleteOnSpawn: true
@@ -210,6 +212,8 @@
     - SandboxCruiseMissiles
   - type: Item
     size: Huge
+  - type: SandboxLoad
+    delay: 8
   - type: SandboxPayload
     round: Atlant
   - type: CartridgeAmmo

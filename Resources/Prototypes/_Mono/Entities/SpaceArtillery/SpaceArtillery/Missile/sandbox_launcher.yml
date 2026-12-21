@@ -33,6 +33,7 @@
     powerChargeRate: 500
     powerUsePassive: 2500
     powerUseActive: 0
+  - type: SandboxLauncher
   - type: BallisticAmmoProvider
     whitelist:
       tags:

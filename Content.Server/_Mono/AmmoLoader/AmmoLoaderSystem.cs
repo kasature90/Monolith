@@ -3,6 +3,7 @@ using Content.Server.DeviceLinking.Systems;
 using Content.Server.Weapons.Ranged.Systems;
 using Content.Shared._Lua.AmmoLoader;
 using Content.Shared._Mono.AmmoLoader;
+using Content.Shared._Mono.Sandbox;
 using Content.Server._Mono.SpaceArtillery.Components;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.DeviceLinking;
@@ -36,6 +37,7 @@ public sealed partial class AmmoLoaderSystem : EntitySystem
 
         SubscribeLocalEvent<AmmoLoaderComponent, ComponentInit>(OnComponentInit);
         SubscribeLocalEvent<AmmoLoaderComponent, AfterInteractUsingEvent>(OnAfterInteractUsing);
+        SubscribeLocalEvent<AmmoLoaderComponent, SandboxLoadEvent>(OnSandboxLoad);
         SubscribeLocalEvent<AmmoLoaderComponent, LinkAttemptEvent>(OnLinkAttempt);
     }
 
@@ -74,11 +76,27 @@ public sealed partial class AmmoLoaderSystem : EntitySystem
         if (!CanInsert(ent, ent.Comp, args.Used))
             return;
 
+        if (_gun.StartSandboxLoad(args.User, ent, args.Used))
+        {
+            args.Handled = true;
+            return;
+        }
+
         if (_containers.Insert(args.Used, ent.Comp.Container))
         {
             _popup.PopupEntity(Loc.GetString("ammo-loader-insert-success"), ent, args.User);
             args.Handled = true;
         }
+    }
+
+    private void OnSandboxLoad(Entity<AmmoLoaderComponent> ent, ref SandboxLoadEvent args)
+    {
+        if (!_gun.CanFinishSandboxLoad(ent, args) || args.Used is not { } used ||
+            !CanInsert(ent, ent.Comp, used) || !_containers.Insert(used, ent.Comp.Container))
+            return;
+
+        args.Handled = true;
+        _popup.PopupEntity(Loc.GetString("ammo-loader-insert-success"), ent, args.User);
     }
 
     private bool CanInsert(Entity<AmmoLoaderComponent> ent, AmmoLoaderComponent component, EntityUid entity)

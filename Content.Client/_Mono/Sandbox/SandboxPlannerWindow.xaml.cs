@@ -167,12 +167,13 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
             SemiActive.ToolTip = Loc.GetString("sandbox-semi-active-tooltip", ("cost", costs.SemiActive));
             Passive.ToolTip = Loc.GetString("sandbox-passive-tooltip", ("cost", costs.Passive));
             CursorMode.ToolTip = Loc.GetString("sandbox-cursor-tooltip", ("cost", costs.Cursor));
-            Link.ToolTip = Cost(costs.Link);
-            Weave.ToolTip = Cost(costs.Weave);
-            Loiter.ToolTip = Cost(costs.Loiter);
-            Plot.ToolTip = Cost(costs.Route);
-            TrackHeader.ToolTip = Cost(costs.Tracks);
-            CompanyRule.ToolTip = Loc.GetString("sandbox-iff-cost", ("cost", costs.Company));
+            Link.ToolTip = Loc.GetString("sandbox-link-tooltip", ("cost", costs.Link));
+            Weave.ToolTip = Loc.GetString("sandbox-weave-tooltip", ("cost", costs.Weave));
+            Loiter.ToolTip = Loc.GetString("sandbox-loiter-tooltip", ("cost", costs.Loiter));
+            Plot.ToolTip = Loc.GetString("sandbox-plot-tooltip", ("cost", costs.Route), ("limit", SandboxPlan.MaxPoints));
+            TrackHeader.ToolTip = Loc.GetString("sandbox-tracks-tooltip", ("cost", costs.Tracks));
+            Company.ToolTip = CompanyRule.ToolTip = Loc.GetString("sandbox-iff-cost", ("cost", costs.Company));
+            Launch.ToolTip = Loc.GetString("sandbox-launch-tooltip", ("cost", costs.Formation));
             Processing.ToolTip = Loc.GetString("sandbox-extras", ("formation", costs.Formation), ("decoys", costs.Decoys));
         }
         if (_pending != null && (state.Revision != _pending || _timing.RealTime >= _timeout))
@@ -216,6 +217,7 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         foreach (var track in state.Tracks)
         {
             var row = Row(Tracks, _trackRows, track.Id, SelectTrack);
+            row.ToolTip = TrackHeader.ToolTip;
             row.Text = Loc.GetString(track.Locked ? "sandbox-locked" : "sandbox-track", ("name", track.Name ?? track.Id.ToString()),
                 ("range", (int)Vector2.Distance(track.Position, state.Origin)));
         }
@@ -296,8 +298,6 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         _flight = Scope.Selection.Contains(id) ? flight : state.Missiles.FirstOrDefault(m => Scope.Selection.Contains(m.Id)).Flight;
         Edited();
     }
-
-    private static string Cost(int cost) => Loc.GetString("sandbox-cost", ("cost", cost));
 
     private int PlanLoad(SandboxCosts costs, int count) => count * costs.PerMissile(_mode,
         _mode == SandboxMode.Active && Link.Pressed, Weave.Pressed, Loiter.Pressed, Scope.Route.Count > 0,

@@ -24,9 +24,9 @@
                     <ScrollContainer HScrollEnabled="False" VerticalExpand="True">
                         <BoxContainer Name="Tubes" Orientation="Vertical" SeparationOverride="1"/>
                     </ScrollContainer>
-                    <BoxContainer Name="TrackHeader">
+                    <BoxContainer Name="TrackHeader" MouseFilter="Pass">
                         <Label Text="{Loc 'sandbox-tracks'}" StyleClasses="LabelKeyText" HorizontalExpand="True"/>
-                        <Button Name="ClearTracks" Text="{Loc 'sandbox-any'}" StyleClasses="ButtonSquare"/>
+                        <Button Name="ClearTracks" Text="{Loc 'sandbox-any'}" ToolTip="{Loc 'sandbox-any-tooltip'}" StyleClasses="ButtonSquare"/>
                     </BoxContainer>
                     <ScrollContainer Name="TrackList" HScrollEnabled="False" VerticalExpand="True" SizeFlagsStretchRatio="1.6">
                         <BoxContainer Name="Tracks" Orientation="Vertical" SeparationOverride="1"/>
@@ -35,7 +35,7 @@
                 </BoxContainer>
                 <BoxContainer Orientation="Vertical" HorizontalExpand="True" SeparationOverride="3">
                     <BoxContainer SeparationOverride="3">
-                        <Button Name="Mark" Text="{Loc 'sandbox-mark'}" StyleClasses="ButtonSquare" ToggleMode="True"/>
+                        <Button Name="Mark" Text="{Loc 'sandbox-mark'}" ToolTip="{Loc 'sandbox-mark-tooltip'}" StyleClasses="ButtonSquare" ToggleMode="True"/>
                         <Button Name="Plot" Text="{Loc 'sandbox-plot'}" StyleClasses="ButtonSquare" ToggleMode="True"/>
                         <Button Name="Undo" Text="{Loc 'sandbox-undo'}" StyleClasses="ButtonSquare"/>
                         <Control HorizontalExpand="True"/>
@@ -47,29 +47,29 @@
                     </BoxContainer>
                     <sandbox:SandboxScope Name="Scope" VerticalExpand="True" HorizontalExpand="True"/>
                     <BoxContainer>
-                        <Label Name="Range" StyleClasses="LabelKeyText" HorizontalExpand="True"/>
+                        <Label Name="Range" MouseFilter="Pass" ToolTip="{Loc 'sandbox-range-tooltip'}" StyleClasses="LabelKeyText" HorizontalExpand="True"/>
                         <Label Name="CoordinatesLabel"/>
                     </BoxContainer>
                 </BoxContainer>
                 <BoxContainer Orientation="Vertical" MinWidth="252" MaxWidth="278" SeparationOverride="3">
                     <BoxContainer>
                         <Label Text="{Loc 'sandbox-flights'}" StyleClasses="LabelKeyText" HorizontalExpand="True"/>
-                        <Button Name="Group" Text="{Loc 'sandbox-group'}" ToggleMode="True" Pressed="True" StyleClasses="ButtonSquare"/>
+                        <Button Name="Group" Text="{Loc 'sandbox-group'}" ToolTip="{Loc 'sandbox-group-tooltip'}" ToggleMode="True" Pressed="True" StyleClasses="ButtonSquare"/>
                     </BoxContainer>
                     <ScrollContainer HScrollEnabled="False" VerticalExpand="True">
                         <BoxContainer Name="Flights" Orientation="Vertical" SeparationOverride="2"/>
                     </ScrollContainer>
-                    <Button Name="Retask" Text="{Loc 'sandbox-retask'}" StyleClasses="ButtonSquare"/>
+                    <Button Name="Retask" Text="{Loc 'sandbox-retask'}" ToolTip="{Loc 'sandbox-retask-tooltip'}" StyleClasses="ButtonSquare"/>
                     <BoxContainer SeparationOverride="3">
-                        <Button Name="Hold" Text="{Loc 'sandbox-hold'}" StyleClasses="ButtonSquare" HorizontalExpand="True"/>
-                        <Button Name="Resume" Text="{Loc 'sandbox-resume'}" StyleClasses="ButtonSquare" HorizontalExpand="True"/>
-                        <Button Name="Attack" Text="{Loc 'sandbox-attack'}" StyleClasses="ButtonSquare" HorizontalExpand="True"/>
+                        <Button Name="Hold" Text="{Loc 'sandbox-hold'}" ToolTip="{Loc 'sandbox-hold-tooltip'}" StyleClasses="ButtonSquare" HorizontalExpand="True"/>
+                        <Button Name="Resume" Text="{Loc 'sandbox-resume'}" ToolTip="{Loc 'sandbox-resume-tooltip'}" StyleClasses="ButtonSquare" HorizontalExpand="True"/>
+                        <Button Name="Attack" Text="{Loc 'sandbox-attack'}" ToolTip="{Loc 'sandbox-attack-tooltip'}" StyleClasses="ButtonSquare" HorizontalExpand="True"/>
                     </BoxContainer>
-                    <controls:ConfirmButton Name="Destroy" Text="{Loc 'sandbox-destroy'}" ConfirmationText="{Loc 'sandbox-destroy-confirm'}" StyleClasses="ButtonSquare"/>
+                    <controls:ConfirmButton Name="Destroy" Text="{Loc 'sandbox-destroy'}" ToolTip="{Loc 'sandbox-destroy-tooltip'}" ConfirmationText="{Loc 'sandbox-destroy-confirm'}" StyleClasses="ButtonSquare"/>
                 </BoxContainer>
             </BoxContainer>
             <BoxContainer SeparationOverride="16">
-                <Label Name="Processing" StyleClasses="LabelKeyText"/>
+                <Label Name="Processing" MouseFilter="Pass" StyleClasses="LabelKeyText"/>
                 <Label Name="LaunchLoad" Visible="False"/>
                 <Label Name="UploadLoad" Visible="False"/>
             </BoxContainer>

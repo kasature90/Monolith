@@ -55,8 +55,44 @@ sandbox-passive-tooltip = { sandbox-cost }
 sandbox-cursor-tooltip = { sandbox-cost }
     Move your cursor over the scope to steer the selected flight.
     No radar lock needed.
-sandbox-iff-cost = {$cost} CPU per missile. Unidentified ships are still valid targets.
-sandbox-extras = Formation: +{$formation} CPU per missile. BVCM and ATLANT flares: +{$decoys} CPU each.
+sandbox-link-tooltip = { sandbox-cost }
+    Shares the missile's radar contacts with your ship,
+    even beyond your own radar's range.
+sandbox-weave-tooltip = { sandbox-cost }
+    Weaves from side to side on approach to dodge point defense.
+    Flies straight for the final stretch.
+sandbox-loiter-tooltip = { sandbox-cost }
+    Circles the last waypoint or the aim point if there's no route.
+    Flight time still ticks down. Press Attack to break off.
+sandbox-plot-tooltip = { sandbox-cost }
+    Click the scope to plot up to {$limit} waypoints. Drag a point to move it.
+    Missiles follow them in order before heading for the target.
+sandbox-mark-tooltip = Sets the destination after the last waypoint.
+    With no track selected, active seekers search near this point.
+sandbox-tracks-tooltip = { sandbox-cost }
+    Limits the flight to the selected tracks.
+    The last track you pick also sets the aim point.
+sandbox-any-tooltip = Clears the track list. Company filters still apply.
+sandbox-iff-cost = { sandbox-cost }
+    Your ship or the missile has to identify the company first.
+    Unidentified ships are still valid targets.
+sandbox-launch-tooltip = Formation: +{$cost} CPU per missile for a salvo.
+    Missiles launch together, share contacts and split up on approach.
+sandbox-group-tooltip = Selects the whole flight when you pick a missile.
+    Turn it off to give individual orders.
+sandbox-retask-tooltip = Replaces the selected missiles' orders with the plan on screen.
+    They form a new flight and start at the first waypoint.
+    Stopped missiles stay put until you press Resume or Attack.
+sandbox-hold-tooltip = Stops the selected missiles and pauses their flight timers.
+    They still use CPU.
+sandbox-resume-tooltip = Continues the uploaded plan from where each missile stopped.
+sandbox-attack-tooltip = Skips the remaining waypoints and ends loitering.
+    Stopped missiles also join the attack.
+sandbox-destroy-tooltip = Detonates the selected missiles where they are, even if stopped.
+sandbox-range-tooltip = Rings show distance from your ship.
+    Scroll to zoom. Drag empty space to pan.
+sandbox-extras = Formation: +{$formation} CPU per missile. Flares: +{$decoys} CPU per BVCM or ATLANT.
+    If you go over capacity, newer flights fly straight until there's enough CPU.
 sandbox-no-servers = No Sandbox guidance servers online.
 sandbox-insufficient = Not enough CPU. Drop a feature or bring another guidance server online.
 sandbox-overload = Guidance overloaded! Newer flights lose guidance first.

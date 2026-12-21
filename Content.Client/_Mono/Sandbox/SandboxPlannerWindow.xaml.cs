@@ -162,10 +162,10 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         if (old == null)
         {
             var costs = state.Costs;
-            Active.ToolTip = Cost(costs.Active);
-            SemiActive.ToolTip = Cost(costs.SemiActive);
-            Passive.ToolTip = Cost(costs.Passive);
-            CursorMode.ToolTip = Cost(costs.Cursor);
+            Active.ToolTip = Loc.GetString("sandbox-active-tooltip", ("cost", costs.Active));
+            SemiActive.ToolTip = Loc.GetString("sandbox-semi-active-tooltip", ("cost", costs.SemiActive));
+            Passive.ToolTip = Loc.GetString("sandbox-passive-tooltip", ("cost", costs.Passive));
+            CursorMode.ToolTip = Loc.GetString("sandbox-cursor-tooltip", ("cost", costs.Cursor));
             Link.ToolTip = Cost(costs.Link);
             Weave.ToolTip = Cost(costs.Weave);
             Loiter.ToolTip = Cost(costs.Loiter);

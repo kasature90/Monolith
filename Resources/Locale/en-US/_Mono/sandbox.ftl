@@ -43,6 +43,18 @@ sandbox-processing = GUIDANCE CPU  {$used}/{$max}
 sandbox-launch-load = Launch: +{$cost}
 sandbox-upload-load = Upload: {$old} to {$cost}
 sandbox-cost = {$cost} CPU per missile
+sandbox-active-tooltip = { sandbox-cost }
+    Uses its own radar and heat sensors to find targets.
+    If chaff blinds it, it follows the target's last known course.
+sandbox-semi-active-tooltip = { sandbox-cost }
+    Tracks your ship's radar lock.
+    If you lose the lock, it follows the target's last known course.
+sandbox-passive-tooltip = { sandbox-cost }
+    Homes in on active radar without triggering a missile warning.
+    Switches to its own radar if the target goes quiet.
+sandbox-cursor-tooltip = { sandbox-cost }
+    Move your cursor over the scope to steer the selected flight.
+    No radar lock needed.
 sandbox-iff-cost = {$cost} CPU per missile. Unidentified ships are still valid targets.
 sandbox-extras = Formation: +{$formation} CPU per missile. BVCM and ATLANT flares: +{$decoys} CPU each.
 sandbox-no-servers = No Sandbox guidance servers online.

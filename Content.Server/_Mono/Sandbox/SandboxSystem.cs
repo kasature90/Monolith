@@ -129,11 +129,11 @@ public sealed partial class SandboxSystem : EntitySystem
                 _ui.CloseUi(uid, Key);
                 continue;
             }
-            Refresh((uid, planner), grid);
+            Refresh((uid, planner), grid, actor);
         }
     }
 
-    private void Refresh(Entity<SandboxPlannerComponent> console, EntityUid host)
+    private void Refresh(Entity<SandboxPlannerComponent> console, EntityUid host, EntityUid actor)
     {
         var planner = console.Comp;
         var origin = _xform.GetWorldPosition(host);
@@ -171,8 +171,8 @@ public sealed partial class SandboxSystem : EntitySystem
             missiles.Add(new SandboxContact(GetNetEntity(uid), missile.Flight!.Number, missile.Round, missile.Mode,
                 missile.Phase, _xform.GetWorldPosition(uid), target, (int)Math.Ceiling(guided.MaxLifetime - guided.CurrentLifetime), missile.Countermeasures));
         }
-        _ui.SetUiState(console.Owner, Key, new SandboxState(planner.Revision, origin, planner.Range, online,
-            tubes.ToArray(), tracks.ToArray(), missiles.ToArray()));
+        _ui.ServerSendUiMessage(console.Owner, Key, new SandboxState(planner.Revision, origin, planner.Range, online,
+            tubes.ToArray(), tracks.ToArray(), missiles.ToArray()), actor);
     }
 
     private static bool InRange(Vector2 origin, Vector2 point, float range) =>

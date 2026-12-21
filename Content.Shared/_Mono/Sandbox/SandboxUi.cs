@@ -39,7 +39,7 @@ public record struct SandboxContact(NetEntity Id, int Flight, SandboxRound Round
 
 [Serializable, NetSerializable]
 public sealed class SandboxState(int revision, Vector2 origin, float range, bool online, SandboxTube[] tubes,
-    SandboxTrack[] tracks, SandboxContact[] missiles) : BoundUserInterfaceState
+    SandboxTrack[] tracks, SandboxContact[] missiles) : BoundUserInterfaceMessage
 {
     public int Revision = revision;
     public Vector2 Origin = origin;

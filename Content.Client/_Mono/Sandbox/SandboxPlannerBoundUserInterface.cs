@@ -14,9 +14,9 @@ public sealed class SandboxPlannerBoundUserInterface(EntityUid owner, Enum key) 
         _window.OnRequest += SendMessage;
     }
 
-    protected override void UpdateState(BoundUserInterfaceState state)
+    protected override void ReceiveMessage(BoundUserInterfaceMessage state)
     {
-        base.UpdateState(state);
+        base.ReceiveMessage(state);
         if (state is SandboxState update)
             _window?.Refresh(update);
     }

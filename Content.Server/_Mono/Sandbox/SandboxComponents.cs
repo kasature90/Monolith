@@ -79,6 +79,8 @@ public sealed class SandboxFlight(EntityUid console, EntityUid host, MapId map, 
     public int Number = number;
     public SandboxPlan Plan = plan;
     public Vector2 Aim = plan.Aim;
+    public Vector2? Rally;
+    public bool Split;
     public List<EntityUid> Members = new();
     public Dictionary<EntityUid, SandboxReturn> Contacts = new();
     public List<EntityUid> Targets = new();

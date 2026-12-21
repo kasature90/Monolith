@@ -167,6 +167,15 @@ public sealed partial class ShipSensorsSystem
 
     private void AssignSandboxTracks(SandboxFlight flight)
     {
+        flight.Rally = null;
+        if (!flight.Split && flight.Members.Count > 1 && flight.Targets.Count > 0)
+        {
+            var center = Vector2.Zero;
+            var count = Math.Min(flight.Members.Count, flight.Targets.Count);
+            for (var i = 0; i < count; i++)
+                center += flight.Contacts[flight.Targets[i]].Position;
+            flight.Rally = center / count;
+        }
         foreach (var uid in flight.Members)
         {
             if (!TryComp<SandboxMissileComponent>(uid, out var missile) || missile.Holding ||
@@ -200,7 +209,7 @@ public sealed partial class ShipSensorsSystem
                 missile.LastSeen = _timing.CurTime;
                 missile.Tracking = true;
                 missile.Spread = (rank - (count - 1) * 0.5f) * contact.Width * 0.7f / count;
-                if (missile.Mode == SandboxMode.Active)
+                if (missile.Mode != SandboxMode.Passive)
                     alert = target;
             }
             _sandboxSeeker.SetSeekerTarget((uid, seeker), alert);

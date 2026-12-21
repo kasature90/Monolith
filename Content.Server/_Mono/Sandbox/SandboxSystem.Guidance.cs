@@ -119,6 +119,14 @@ public sealed partial class SandboxSystem
                 var (lead, _) = Sensors.RadarLockSystem.ComputeMissileLeadPoint(position,
                     _xform.GetWorldRotation(uid).ToWorldVec() * speed, point, missile.LastVelocity, speed);
                 aim = lead;
+                if (!flight.Split && missile.Tracking && flight.Rally is { } center)
+                {
+                    var threshold = missile.TerminalRange * missile.TerminalRange;
+                    if (Vector2.DistanceSquared(position, center) <= threshold || Vector2.DistanceSquared(position, aim) <= threshold)
+                        flight.Split = true;
+                    else
+                        aim = center;
+                }
             }
         }
 

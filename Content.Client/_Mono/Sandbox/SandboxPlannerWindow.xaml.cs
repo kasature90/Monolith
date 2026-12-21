@@ -95,6 +95,7 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         };
         Scope.Hover += Hover;
         Scope.Zoom += UpdateRange;
+        Scope.WaypointMoved += Edited;
         Launch.OnPressed += _ => Order(SandboxOrder.Launch);
         Retask.OnPressed += _ => Order(SandboxOrder.Retask);
         Hold.OnPressed += _ => Order(SandboxOrder.Hold);
@@ -119,7 +120,7 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         UpdateButtons();
     }
 
-    private void UpdateRange() => Range.Text = Loc.GetString("sandbox-ring", ("range", (int)(Scope.Radius / 4)));
+    private void UpdateRange() => Range.Text = Loc.GetString("sandbox-ring", ("range", Scope.RingSpacing));
 
     private void Hover(Vector2 point)
     {

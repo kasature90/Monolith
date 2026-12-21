@@ -21,11 +21,27 @@ public sealed class SandboxScope : Control
     public event Action<Vector2>? Pick;
     public event Action<Vector2>? Hover;
     public event Action? Zoom;
+    public event Action? WaypointMoved;
     public float Radius { get; private set; } = 6000;
+    public int RingSpacing
+    {
+        get
+        {
+            var minimum = Radius / 6;
+            var step = 10;
+            while (step * 10 < minimum)
+                step *= 10;
+            if (minimum <= step * 2)
+                return step * 2;
+            return minimum <= step * 5 ? step * 5 : step * 10;
+        }
+    }
     private Vector2 _pan;
     private Vector2? _press;
     private Vector2 _start;
     private bool _dragging;
+    private int _waypoint = -1;
+    private Vector2 _preview;
     private Font _font;
     private Color _background = Color.FromHex("#0b100f");
     private Color _grid = Color.ToSrgb(Color.FromHex("#31453f"));
@@ -70,8 +86,13 @@ public sealed class SandboxScope : Control
         var origin = Screen(Origin);
         handle.DrawLine(new Vector2(origin.X, 0), new Vector2(origin.X, PixelSize.Y), _grid);
         handle.DrawLine(new Vector2(0, origin.Y), new Vector2(PixelSize.X, origin.Y), _grid);
-        for (var i = 1; i <= 4; i++)
-            handle.DrawCircle(origin, Radius * Scale * i / 4f, _grid, false);
+        var near = Vector2.Distance(origin, Vector2.Clamp(origin, Vector2.Zero, PixelSize));
+        var far = Vector2.Max(Vector2.Abs(origin), Vector2.Abs(PixelSize - origin)).Length();
+        var spacing = RingSpacing * Scale;
+        var first = Math.Max(1, (int)MathF.Ceiling(near / spacing));
+        var last = (int)(MathF.Min(far, State.Range * Scale) / spacing);
+        for (var i = first; i <= last; i++)
+            handle.DrawCircle(origin, spacing * i, _grid, false);
         handle.DrawCircle(origin, 4 * UIScale, _own);
         _occupied.Clear();
         foreach (var contact in State.Tracks)
@@ -83,9 +104,10 @@ public sealed class SandboxScope : Control
         var previous = origin;
         for (var i = 0; i < Route.Count; i++)
         {
-            var point = Screen(Route[i]);
+            var moving = i == _waypoint && _dragging;
+            var point = moving ? _preview : Screen(Route[i]);
             handle.DrawLine(previous, point, _own);
-            handle.DrawCircle(point, 4 * UIScale, _own, false);
+            handle.DrawCircle(point, 4 * UIScale, _own, moving);
             LabelAt(handle, point, _points[i], _own);
             previous = point;
         }
@@ -153,9 +175,22 @@ public sealed class SandboxScope : Control
         base.KeyBindDown(args);
         if (args.Handled || args.Function != EngineKeyFunctions.UIClick)
             return;
-        _press = args.RelativePixelPosition;
+        var mouse = args.RelativePixelPosition;
+        _press = mouse;
         _start = _pan;
         _dragging = false;
+        _waypoint = -1;
+        var nearest = 9 * UIScale;
+        for (var i = 0; i < Route.Count; i++)
+        {
+            var point = Screen(Route[i]);
+            var distance = Vector2.Distance(mouse, point);
+            if (distance > nearest || !OnScreen(point))
+                continue;
+            nearest = distance;
+            _waypoint = i;
+            _start = point - mouse;
+        }
         args.Handle();
     }
 
@@ -165,8 +200,15 @@ public sealed class SandboxScope : Control
         if (args.Function != EngineKeyFunctions.UIClick || _press == null)
             return;
         _press = null;
-        if (!_dragging && OnScreen(args.RelativePixelPosition))
-            Pick?.Invoke(World(args.RelativePixelPosition));
+        var mouse = args.RelativePixelPosition;
+        if (_dragging && _waypoint >= 0 && _waypoint < Route.Count && OnScreen(mouse))
+        {
+            Route[_waypoint] = World(Vector2.Clamp(mouse + _start, Vector2.Zero, PixelSize));
+            WaypointMoved?.Invoke();
+        }
+        else if (!_dragging && OnScreen(mouse))
+            Pick?.Invoke(World(mouse));
+        _waypoint = -1;
         args.Handle();
     }
 
@@ -178,7 +220,11 @@ public sealed class SandboxScope : Control
         {
             var delta = mouse - start;
             _dragging |= delta.LengthSquared() > 9f * UIScale * UIScale;
-            if (_dragging)
+            if (!_dragging)
+                return;
+            if (_waypoint >= 0)
+                _preview = Vector2.Clamp(mouse + _start, Vector2.Zero, PixelSize);
+            else
                 _pan = _start - delta / new Vector2(Scale, -Scale);
         }
         else

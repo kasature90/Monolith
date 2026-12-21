@@ -47,6 +47,10 @@ public sealed partial class SandboxMissileComponent : Component
     [DataField] public int Countermeasures;
     [DataField] public EntProtoId Decoy = "SandboxDecoy";
     [DataField] public float DecoyInterval = 0.45f;
+    [DataField] public int DecoyBurst;
+    [DataField] public float DecoyCooldown;
+    [DataField] public int DecoyLimit;
+    public int BurstLeft;
     [DataField] public float DecoySpeed = 70;
     [DataField] public float DecoyCaptureRange = 850;
     [DataField] public float DecoyChance = 0.8f;

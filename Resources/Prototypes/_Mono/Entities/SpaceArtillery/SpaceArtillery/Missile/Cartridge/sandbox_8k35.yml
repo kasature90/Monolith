@@ -50,6 +50,9 @@
       offset: 1, 0
   - type: SandboxMissile
     countermeasures: 6
+    decoyBurst: 2
+    decoyCooldown: 2.5
+    decoyLimit: 1
   - type: Destructible
     thresholds:
     - trigger:
@@ -79,7 +82,7 @@
   parent: SandboxBVKMissile
   id: SandboxBVCMMissile
   name: SS-N-40 8K35 BVCM cruise missile
-  description: Trades the BVK's armor for a bank of decoy launchers. One good hit from point defense will tear it apart.
+  description: Trades the BVK's armor for six flares. Fires them in pairs, leaving a gap between bursts.
   components:
   - type: SandboxPayload
     round: BVCM

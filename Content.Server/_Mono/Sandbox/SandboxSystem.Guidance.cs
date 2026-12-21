@@ -85,7 +85,7 @@ public sealed partial class SandboxSystem
         {
             if (flight.Map != map)
                 return position + _xform.GetWorldRotation(uid).ToWorldVec();
-            if (missile.Threat && missile.Countermeasures > 0 && time >= missile.NextDecoy)
+            if ((missile.Threat || missile.BurstLeft > 0) && missile.Countermeasures > 0 && time >= missile.NextDecoy)
                 Dispense(uid, missile, position, map, time);
             var plan = flight.Plan;
             aim = flight.Aim;
@@ -168,11 +168,15 @@ public sealed partial class SandboxSystem
     {
         missile.Threat = false;
         missile.Countermeasures--;
-        missile.NextDecoy = time + missile.DecoyInterval;
+        if (missile.BurstLeft == 0)
+            missile.BurstLeft = missile.DecoyBurst;
+        missile.NextDecoy = time + (missile.BurstLeft > 0 && --missile.BurstLeft == 0
+            ? missile.DecoyCooldown : missile.DecoyInterval);
         var direction = _xform.GetWorldRotation(uid).ToWorldVec();
         var side = new Vector2(-direction.Y, direction.X) * (missile.Countermeasures % 2 == 0 ? 1 : -1);
         var decoy = Spawn(missile.Decoy, new MapCoordinates(position, map));
         _physics.SetLinearVelocity(decoy, side * missile.DecoySpeed);
+        var diverted = 0;
         var seekers = EntityQueryEnumerator<TargetSeekingComponent, TransformComponent>();
         while (seekers.MoveNext(out var seeker, out var comp, out var xform))
         {
@@ -181,6 +185,8 @@ public sealed partial class SandboxSystem
                 !_random.Prob(missile.DecoyChance))
                 continue;
             _seeking.SetSeekerTarget((seeker, comp), decoy, xform);
+            if (missile.DecoyLimit > 0 && ++diverted >= missile.DecoyLimit)
+                break;
         }
     }
 }

@@ -5,6 +5,7 @@ using Content.Shared._Lua.AmmoLoader;
 using Content.Shared._Mono.AmmoLoader;
 using Content.Shared._Mono.Sandbox;
 using Content.Server._Mono.SpaceArtillery.Components;
+using Content.Shared.Containers;
 using Content.Shared.Containers.ItemSlots;
 using Content.Shared.DeviceLinking;
 using Content.Shared.DeviceLinking.Events;
@@ -38,6 +39,7 @@ public sealed partial class AmmoLoaderSystem : EntitySystem
         SubscribeLocalEvent<AmmoLoaderComponent, ComponentInit>(OnComponentInit);
         SubscribeLocalEvent<AmmoLoaderComponent, AfterInteractUsingEvent>(OnAfterInteractUsing);
         SubscribeLocalEvent<AmmoLoaderComponent, SandboxLoadEvent>(OnSandboxLoad);
+        SubscribeLocalEvent<AmmoLoaderComponent, BeforeThrowInsertEvent>(OnThrowInsert);
         SubscribeLocalEvent<AmmoLoaderComponent, LinkAttemptEvent>(OnLinkAttempt);
     }
 
@@ -87,6 +89,12 @@ public sealed partial class AmmoLoaderSystem : EntitySystem
             _popup.PopupEntity(Loc.GetString("ammo-loader-insert-success"), ent, args.User);
             args.Handled = true;
         }
+    }
+
+    private void OnThrowInsert(Entity<AmmoLoaderComponent> ent, ref BeforeThrowInsertEvent args)
+    {
+        if (HasComp<SandboxLoadComponent>(args.ThrownEntity))
+            args.Cancelled = true;
     }
 
     private void OnSandboxLoad(Entity<AmmoLoaderComponent> ent, ref SandboxLoadEvent args)

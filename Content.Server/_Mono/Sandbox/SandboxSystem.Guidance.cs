@@ -2,6 +2,7 @@ using System.Numerics;
 using Content.Server._Mono.Projectiles.TargetSeeking;
 using Content.Shared._Mono.Projectiles;
 using Content.Shared._Mono.Sandbox;
+using Content.Shared.Audio;
 using Robust.Server.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Physics.Components;
@@ -12,6 +13,9 @@ namespace Content.Server._Mono.Sandbox;
 
 public sealed partial class SandboxSystem
 {
+    [Dependency] private SharedAmbientSoundSystem _sound = default!;
+    [Dependency] private SharedPointLightSystem _light = default!;
+    [Dependency] private SharedAppearanceSystem _appearance = default!;
     [Dependency] private PhysicsSystem _physics = default!;
     [Dependency] private TargetSeekingSystem _seeking = default!;
     [Dependency] private IRobustRandom _random = default!;
@@ -46,6 +50,9 @@ public sealed partial class SandboxSystem
         if (missile.Holding == hold)
             return;
         missile.Holding = hold;
+        _sound.SetAmbience(uid, !hold);
+        _light.SetEnabled(uid, !hold);
+        _appearance.SetData(uid, SandboxVisuals.Running, !hold);
         if (hold)
         {
             missile.Phase = SandboxPhase.Hold;

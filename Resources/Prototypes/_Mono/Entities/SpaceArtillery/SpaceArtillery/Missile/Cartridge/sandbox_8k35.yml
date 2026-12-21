@@ -4,11 +4,19 @@
   name: SS-N-40 8K35 BVK missile
   categories: [ HideSpawnMenu ]
   components:
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.SandboxVisuals.Running:
+        plume:
+          True: { visible: true }
+          False: { visible: false }
   - type: Sprite
     layers:
     - state: 8k35_bvk
       map: ["enum.AmmoVisualLayers.Base"]
     - state: plume
+      map: ["plume"]
       shader: unshaded
       offset: 1, 0
   - type: Projectile
@@ -37,6 +45,7 @@
     - state: 8k35_bvcm
       map: ["enum.AmmoVisualLayers.Base"]
     - state: plume
+      map: ["plume"]
       shader: unshaded
       offset: 1, 0
   - type: SandboxMissile
@@ -88,5 +97,7 @@
   components:
   - type: TimedDespawn
     lifetime: 2.5
+  - type: RadarCountermeasure
+    active: false
   - type: TargetSeekingTarget
     requireSeekerWhitelist: true

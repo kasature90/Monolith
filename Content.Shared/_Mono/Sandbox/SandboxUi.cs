@@ -7,6 +7,9 @@ namespace Content.Shared._Mono.Sandbox;
 public enum SandboxUiKey : byte { Key }
 
 [Serializable, NetSerializable]
+public enum SandboxVisuals : byte { Running }
+
+[Serializable, NetSerializable]
 public enum SandboxMode : byte { Active, SemiActive, Passive, Cursor }
 
 [Serializable, NetSerializable]

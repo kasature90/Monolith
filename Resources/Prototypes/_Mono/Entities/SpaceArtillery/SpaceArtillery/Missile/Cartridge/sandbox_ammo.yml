@@ -130,6 +130,13 @@
   components:
   - type: SandboxMissile
     countermeasures: 8
+  - type: Appearance
+  - type: GenericVisualizer
+    visuals:
+      enum.SandboxVisuals.Running:
+        plume:
+          True: { visible: true }
+          False: { visible: false }
   - type: Projectile
     damage:
       types:
@@ -142,6 +149,7 @@
     - state: atlant
       map: ["enum.AmmoVisualLayers.Base"]
     - state: plume
+      map: ["plume"]
       shader: unshaded
       offset: 1, 0
     rotation: 90

@@ -48,7 +48,7 @@
                     <sandbox:SandboxScope Name="Scope" VerticalExpand="True" HorizontalExpand="True"/>
                     <BoxContainer>
                         <Label Name="Range" StyleClasses="LabelKeyText" HorizontalExpand="True"/>
-                        <Label Name="Position"/>
+                        <Label Name="CoordinatesLabel"/>
                     </BoxContainer>
                 </BoxContainer>
                 <BoxContainer Orientation="Vertical" MinWidth="252" MaxWidth="278" SeparationOverride="3">
@@ -67,6 +67,11 @@
                     </BoxContainer>
                     <controls:ConfirmButton Name="Destroy" Text="{Loc 'sandbox-destroy'}" ConfirmationText="{Loc 'sandbox-destroy-confirm'}" StyleClasses="ButtonSquare"/>
                 </BoxContainer>
+            </BoxContainer>
+            <BoxContainer SeparationOverride="16">
+                <Label Name="Processing" StyleClasses="LabelKeyText"/>
+                <Label Name="LaunchLoad" Visible="False"/>
+                <Label Name="UploadLoad" Visible="False"/>
             </BoxContainer>
             <Label Name="Problem" Visible="False" Modulate="#e8ae71"/>
         </BoxContainer>

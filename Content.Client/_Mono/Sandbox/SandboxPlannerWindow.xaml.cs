@@ -127,7 +127,7 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
             return;
         _nextAim = _timing.RealTime + TimeSpan.FromSeconds(0.1);
         var range = Vector2.Distance(point, state.Origin);
-        Position.Text = Loc.GetString("sandbox-position", ("x", (int)point.X), ("y", (int)point.Y), ("range", (int)range));
+        CoordinatesLabel.Text = Loc.GetString("sandbox-position", ("x", (int)point.X), ("y", (int)point.Y), ("range", (int)range));
         if (range <= state.Range && _flight != 0 && state.Missiles.Any(x => x.Flight == _flight && x.Mode == SandboxMode.Cursor))
             OnRequest?.Invoke(new SandboxAim(_flight, point));
     }
@@ -159,6 +159,21 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
     {
         var old = Scope.State;
         Scope.SetState(state);
+        if (old == null)
+        {
+            var costs = state.Costs;
+            Active.ToolTip = Cost(costs.Active);
+            SemiActive.ToolTip = Cost(costs.SemiActive);
+            Passive.ToolTip = Cost(costs.Passive);
+            CursorMode.ToolTip = Cost(costs.Cursor);
+            Link.ToolTip = Cost(costs.Link);
+            Weave.ToolTip = Cost(costs.Weave);
+            Loiter.ToolTip = Cost(costs.Loiter);
+            Plot.ToolTip = Cost(costs.Route);
+            TrackHeader.ToolTip = Cost(costs.Tracks);
+            CompanyRule.ToolTip = Loc.GetString("sandbox-iff-cost", ("cost", costs.Company));
+            Processing.ToolTip = Loc.GetString("sandbox-extras", ("formation", costs.Formation), ("decoys", costs.Decoys));
+        }
         if (_pending != null && (state.Revision != _pending || _timing.RealTime >= _timeout))
         {
             if (_selectNew && state.Revision != _pending && old != null)
@@ -208,9 +223,10 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
             var row = Row(Flights, _missileRows, missile.Id, SelectMissile);
             var target = missile.Target is { } id ? state.Tracks.FirstOrDefault(x => x.Id == id).Name ?? id.ToString() : string.Empty;
             row.Text = Loc.GetString("sandbox-flight", ("number", missile.Flight), ("round", Loc.GetString($"sandbox-round-{missile.Round}")),
-                ("phase", Loc.GetString($"sandbox-phase-{missile.Phase}")), ("time", missile.Remaining));
+                ("phase", Loc.GetString(missile.Offline && missile.Phase != SandboxPhase.Hold ? "sandbox-no-feed" : $"sandbox-phase-{missile.Phase}")),
+                ("time", missile.Remaining));
             row.ToolTip = Loc.GetString("sandbox-telemetry", ("mode", Loc.GetString($"sandbox-mode-{missile.Mode}")),
-                ("target", target), ("decoys", missile.Decoys));
+                ("target", target), ("decoys", missile.Decoys), ("cost", missile.Load));
         }
         UpdateButtons();
     }
@@ -280,6 +296,12 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         Edited();
     }
 
+    private static string Cost(int cost) => Loc.GetString("sandbox-cost", ("cost", cost));
+
+    private int PlanLoad(SandboxCosts costs, int count) => count * costs.PerMissile(_mode,
+        _mode == SandboxMode.Active && Link.Pressed, Weave.Pressed, Loiter.Pressed, Scope.Route.Count > 0,
+        _mode != SandboxMode.Cursor && Scope.Tracks.Count > 0, Filter.Visible && Company.Visible, count);
+
     private void UpdateButtons()
     {
         if (Scope.State is not { } state)
@@ -294,21 +316,49 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         var unlocked = _mode == SandboxMode.SemiActive && !state.Tracks.Any(t => t.Locked && (Scope.Tracks.Count == 0 || Scope.Tracks.Contains(t.Id)));
         var outOfRange = Scope.Aim is { } aim && Vector2.Distance(aim, state.Origin) > state.Range ||
                          Scope.Route.Any(p => Vector2.Distance(p, state.Origin) > state.Range);
+        var launch = PlanLoad(state.Costs, _tubes.Count);
+        foreach (var tube in state.Tubes)
+        {
+            if (_tubes.Contains(tube.Id))
+                launch += state.Costs.Defense(tube.Round);
+        }
+        var upload = PlanLoad(state.Costs, Scope.Selection.Count);
+        var replaced = 0;
+        var offline = false;
+        foreach (var missile in state.Missiles)
+        {
+            if (!Scope.Selection.Contains(missile.Id))
+                continue;
+            upload += state.Costs.Defense(missile.Round);
+            replaced += missile.Load;
+            offline |= missile.Offline;
+        }
+        Processing.Text = Loc.GetString("sandbox-processing", ("used", state.Load), ("max", state.Capacity));
+        LaunchLoad.Visible = _tubes.Count > 0;
+        UploadLoad.Visible = Scope.Selection.Count > 0;
+        if (LaunchLoad.Visible)
+            LaunchLoad.Text = Loc.GetString("sandbox-launch-load", ("cost", launch));
+        if (UploadLoad.Visible)
+            UploadLoad.Text = Loc.GetString("sandbox-upload-load", ("old", replaced), ("cost", upload));
+        var launchOver = state.Load + launch > state.Capacity;
+        var uploadOver = state.Load - replaced + upload > state.Capacity;
         var problem = !state.Online ? "sandbox-offline" : state.Tubes.Length == 0 ? "sandbox-no-tubes" :
-            lost ? "sandbox-lost" : unlocked ? "sandbox-no-lock" : outOfRange ? "sandbox-outside" : null;
+            state.Capacity == 0 ? "sandbox-no-servers" : state.Load > state.Capacity ? "sandbox-overload" :
+            launchOver || uploadOver ? "sandbox-insufficient" : lost ? "sandbox-lost" :
+            unlocked ? "sandbox-no-lock" : outOfRange ? "sandbox-outside" : null;
         Problem.Visible = problem != null;
         Problem.Text = problem == null ? string.Empty : Loc.GetString(problem);
         var invalid = lost || unlocked || outOfRange || Scope.Aim == null || _pending != null;
-        var blocked = !state.Online || _tubes.Count == 0 || invalid;
+        var blocked = !state.Online || _tubes.Count == 0 || invalid || launchOver;
         if (!Launch.IsConfirming || blocked)
             Launch.Disabled = blocked;
         var none = Scope.Selection.Count == 0 || _pending != null;
-        Retask.Disabled = none || invalid;
+        Retask.Disabled = none || invalid || uploadOver;
         Hold.Disabled = none || !state.Missiles.Any(x => Scope.Selection.Contains(x.Id) && x.Phase != SandboxPhase.Hold);
-        Resume.Disabled = none || !state.Missiles.Any(x => Scope.Selection.Contains(x.Id) && x.Phase == SandboxPhase.Hold);
+        Resume.Disabled = none || offline || !state.Missiles.Any(x => Scope.Selection.Contains(x.Id) && x.Phase == SandboxPhase.Hold);
         if (!Destroy.IsConfirming || none)
             Destroy.Disabled = none;
-        Attack.Disabled = none;
+        Attack.Disabled = none || offline;
         Undo.Disabled = Scope.Route.Count == 0;
         ClearTracks.Disabled = Scope.Tracks.Count == 0;
     }

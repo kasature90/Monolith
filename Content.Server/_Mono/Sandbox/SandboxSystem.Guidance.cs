@@ -30,14 +30,17 @@ public sealed partial class SandboxSystem
     {
         if (ent.Comp.Flight is not { } flight)
             return;
-        RemoveMember(flight, ent.Owner);
+        RemoveMember(flight, ent.Owner, ent.Comp);
         if (TryComp<SandboxPlannerComponent>(flight.Console, out var planner))
             planner.Missiles.Remove(ent.Owner);
     }
 
-    private void RemoveMember(SandboxFlight flight, EntityUid uid)
+    private void RemoveMember(SandboxFlight flight, EntityUid uid, SandboxMissileComponent missile)
     {
         flight.Members.Remove(uid);
+        flight.Load -= missile.Load;
+        if (flight.Members.Count == 0)
+            _missions.Remove(flight);
         for (var i = 0; i < flight.Members.Count; i++)
         {
             if (TryComp<SandboxMissileComponent>(flight.Members[i], out var member))
@@ -83,8 +86,11 @@ public sealed partial class SandboxSystem
         var time = guided.CurrentLifetime;
         if (flight != null)
         {
-            if (flight.Map != map)
+            if (flight.Offline || flight.Map != map)
+            {
+                missile.Phase = SandboxPhase.Inertial;
                 return position + _xform.GetWorldRotation(uid).ToWorldVec();
+            }
             if ((missile.Threat || missile.BurstLeft > 0) && missile.Countermeasures > 0 && time >= missile.NextDecoy)
                 Dispense(uid, missile, position, map, time);
             var plan = flight.Plan;
@@ -135,7 +141,7 @@ public sealed partial class SandboxSystem
         var terminal = range < missile.TerminalRange;
         missile.Phase = terminal ? SandboxPhase.Terminal :
             missile.Target != null && !missile.Tracking ? SandboxPhase.Inertial : SandboxPhase.Cruise;
-        if (missile.Countermeasures > 0 && (terminal || missile.Threat) && time >= missile.NextDecoy)
+        if (flight != null && missile.Countermeasures > 0 && terminal && time >= missile.NextDecoy)
             Dispense(uid, missile, position, map, time);
         if (!terminal)
             return flight == null ? aim : Formation(missile, flight, position, aim);

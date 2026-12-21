@@ -8,6 +8,7 @@ namespace Content.Server._Mono.Sandbox;
 [RegisterComponent]
 public sealed partial class SandboxPlannerComponent : Component
 {
+    [DataField(required: true)] public SandboxCosts Costs = default!;
     [DataField] public EntProtoId Launcher = "WeaponTurretSandbox";
     [DataField] public float Range = 24000;
     [DataField] public int MaxActive = 32;
@@ -55,6 +56,7 @@ public sealed partial class SandboxMissileComponent : Component
     [DataField] public float DecoyCaptureRange = 850;
     [DataField] public float DecoyChance = 0.8f;
     public SandboxFlight? Flight;
+    public int Load;
     public SandboxRound Round;
     public SandboxPhase Phase;
     public SandboxMode Mode;
@@ -75,13 +77,19 @@ public sealed partial class SandboxMissileComponent : Component
     public float Spread;
 }
 
-public sealed class SandboxFlight(EntityUid console, EntityUid host, MapId map, int number, SandboxPlan plan)
+public sealed class SandboxFlight(EntityUid console, EntityUid host, MapId map, int number, SandboxPlan plan,
+    int perMissile, SandboxCosts costs, TimeSpan refresh)
 {
+    public int PerMissile = perMissile;
+    public SandboxCosts Costs = costs;
+    public TimeSpan Refresh = refresh;
     public EntityUid Console = console;
     public EntityUid Host = host;
     public MapId Map = map;
     public int Number = number;
     public SandboxPlan Plan = plan;
+    public int Load;
+    public bool Offline;
     public Vector2 Aim = plan.Aim;
     public Vector2? Rally;
     public bool Split;

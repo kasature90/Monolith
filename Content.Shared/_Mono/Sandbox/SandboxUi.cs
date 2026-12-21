@@ -38,12 +38,15 @@ public record struct SandboxTrack(NetEntity Id, Vector2 Position, string? Name, 
 
 [Serializable, NetSerializable]
 public record struct SandboxContact(NetEntity Id, int Flight, SandboxRound Round, SandboxMode Mode,
-    SandboxPhase Phase, Vector2 Position, NetEntity? Target, int Remaining, int Decoys);
+    SandboxPhase Phase, Vector2 Position, NetEntity? Target, int Remaining, int Decoys, int Load, bool Offline);
 
 [Serializable, NetSerializable]
 public sealed class SandboxState(int revision, Vector2 origin, float range, bool online, SandboxTube[] tubes,
-    SandboxTrack[] tracks, SandboxContact[] missiles) : BoundUserInterfaceMessage
+    SandboxTrack[] tracks, SandboxContact[] missiles, SandboxCosts costs, int capacity, int load) : BoundUserInterfaceMessage
 {
+    public SandboxCosts Costs = costs;
+    public int Capacity = capacity;
+    public int Load = load;
     public int Revision = revision;
     public Vector2 Origin = origin;
     public float Range = range;

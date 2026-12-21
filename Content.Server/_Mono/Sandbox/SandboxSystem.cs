@@ -120,6 +120,12 @@ public sealed partial class SandboxSystem : EntitySystem
 
     public override void Update(float frameTime)
     {
+        var updated = _missions.Count > 0 && _timing.CurTime >= _nextProcessing;
+        if (updated)
+        {
+            UpdateProcessing();
+            _nextProcessing = _timing.CurTime + _missions[0].Refresh;
+        }
         var planners = EntityQueryEnumerator<SandboxPlannerComponent>();
         while (planners.MoveNext(out var uid, out var planner))
         {
@@ -131,6 +137,12 @@ public sealed partial class SandboxSystem : EntitySystem
             {
                 _ui.CloseUi(uid, Key);
                 continue;
+            }
+            if (!updated)
+            {
+                UpdateProcessing();
+                updated = true;
+                _nextProcessing = _timing.CurTime + planner.Refresh;
             }
             Refresh((uid, planner), grid, actor);
         }
@@ -172,10 +184,12 @@ public sealed partial class SandboxSystem : EntitySystem
             if (missile.Target is { } t && Exists(t) && sensors != null && Visible(host, GetNetEntity(t), sensors, out _))
                 target = GetNetEntity(t);
             missiles.Add(new SandboxContact(GetNetEntity(uid), missile.Flight!.Number, missile.Round, missile.Mode,
-                missile.Phase, _xform.GetWorldPosition(uid), target, (int)Math.Ceiling(guided.MaxLifetime - guided.CurrentLifetime), missile.Countermeasures));
+                missile.Phase, _xform.GetWorldPosition(uid), target, (int)Math.Ceiling(guided.MaxLifetime - guided.CurrentLifetime),
+                missile.Countermeasures, missile.Load, missile.Flight.Offline));
         }
         _ui.ServerSendUiMessage(console.Owner, Key, new SandboxState(planner.Revision, origin, planner.Range, online,
-            tubes.ToArray(), tracks.ToArray(), missiles.ToArray()), actor);
+            tubes.ToArray(), tracks.ToArray(), missiles.ToArray(), planner.Costs, _capacity.GetValueOrDefault(host),
+            _load.GetValueOrDefault(host)), actor);
     }
 
     private static bool InRange(Vector2 origin, Vector2 point, float range) =>
@@ -251,7 +265,7 @@ public sealed partial class SandboxSystem : EntitySystem
         foreach (var uid in ent.Comp.Missiles)
         {
             if (Controlled(ent, host, uid, out var missile) && missile.Mode == SandboxMode.Cursor &&
-                missile.Flight is { } flight && flight.Number == args.Flight)
+                missile.Flight is { Offline: false } flight && flight.Number == args.Flight)
             {
                 flight.Aim = args.Point;
                 break;
@@ -290,10 +304,28 @@ public sealed partial class SandboxSystem : EntitySystem
                 return;
             selection.Add(uid.Value);
         }
+        SandboxFlight? flight = null;
+        if (launching || args.Order == SandboxOrder.Retask)
+        {
+            if (!CanProcess(host, ent.Comp.Costs, args.Plan!, selection, launching ? args.Rounds : null, out var cost))
+            {
+                ent.Comp.NextUpdate = TimeSpan.Zero;
+                return;
+            }
+            flight = new SandboxFlight(ent.Owner, host, Transform(host).MapID, ++ent.Comp.NextFlight, args.Plan!,
+                cost, ent.Comp.Costs, ent.Comp.Refresh);
+        }
+        if (args.Order is SandboxOrder.Resume or SandboxOrder.Attack)
+        {
+            UpdateProcessing();
+            foreach (var uid in selection)
+            {
+                if (Comp<SandboxMissileComponent>(uid).Flight!.Offline)
+                    return;
+            }
+        }
         ent.Comp.Revision++;
         ent.Comp.NextUpdate = TimeSpan.Zero;
-        var flight = launching || args.Order == SandboxOrder.Retask
-            ? new SandboxFlight(ent.Owner, host, Transform(host).MapID, ++ent.Comp.NextFlight, args.Plan!) : null;
         for (var i = 0; i < selection.Count; i++)
         {
             var uid = selection[i];
@@ -353,8 +385,12 @@ public sealed partial class SandboxSystem : EntitySystem
     private void Assign(EntityUid uid, SandboxMissileComponent missile, SandboxFlight flight)
     {
         if (missile.Flight is { } previous)
-            RemoveMember(previous, uid);
+            RemoveMember(previous, uid, missile);
         missile.Flight = flight;
+        if (flight.Members.Count == 0)
+            _missions.Add(flight);
+        missile.Load = flight.PerMissile + flight.Costs.Defense(missile.Round);
+        flight.Load += missile.Load;
         missile.Slot = flight.Members.Count;
         flight.Members.Add(uid);
         missile.Target = null;

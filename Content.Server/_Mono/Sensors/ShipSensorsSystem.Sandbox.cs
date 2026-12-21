@@ -67,6 +67,12 @@ public sealed partial class ShipSensorsSystem
         {
             if (missile.Flight is not { } flight || missile.Holding || !TryComp<TargetSeekingComponent>(uid, out var seeker))
                 continue;
+            if (flight.Offline)
+            {
+                missile.Tracking = false;
+                _sandboxSeeker.SetSeekerTarget((uid, seeker), null);
+                continue;
+            }
             if (_flights.Add(flight))
             {
                 flight.Contacts.Clear();

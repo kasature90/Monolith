@@ -141,7 +141,7 @@ public sealed class SandboxScope : Control
             if (overlap)
                 continue;
             _occupied.Add(box);
-            handle.DrawString(_font, new Vector2(box.Left + 1, box.Bottom - 3), text, UIScale, color);
+            handle.DrawString(_font, new Vector2(box.Left + 1, box.Top + 1), text, UIScale, color);
             return;
         }
     }

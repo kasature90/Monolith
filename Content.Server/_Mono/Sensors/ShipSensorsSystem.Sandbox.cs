@@ -3,6 +3,7 @@ using Content.Server._Mono.FireControl;
 using Content.Server._Mono.Projectiles.TargetSeeking;
 using Content.Server._Mono.Sandbox;
 using Content.Server.Shuttles.Components;
+using Content.Shared._Mono.Company;
 using Content.Shared._Mono.Detection;
 using Content.Shared._Mono.FireControl;
 using Content.Shared._Mono.Projectiles;
@@ -35,6 +36,26 @@ public sealed partial class ShipSensorsSystem
                 _sandboxLocks.HasGuidanceCapableRadar(host) && _sandboxLocks.CanLockFromGrid(host, target))
                 return true;
         }
+        return false;
+    }
+
+    internal bool MatchesSandboxCompany(SandboxFlight flight, EntityUid grid, bool identified)
+    {
+        if (flight.Plan.Company is not { } filter)
+            return true;
+        if (!identified && TryComp<GridSensorsComponent>(flight.Host, out var sensors) &&
+            sensors.Contacts.TryGetValue(GetNetEntity(grid), out var contact) && contact.Level == DetectionLevel.Detected &&
+            (contact.Flags & (SensorContactFlags.Lost | SensorContactFlags.Decoy)) == 0)
+            identified = true;
+        if (!identified || !_designations.TryGetValue(grid, out var designation) || designation == null)
+            return !flight.Excluded.Contains(grid);
+        if (!TryComp<CompanyComponent>(grid, out var company) || company.CompanyName.Id is null or "None" ||
+            (company.CompanyName.Id == filter) != flight.Plan.ExcludeCompany)
+        {
+            flight.Excluded.Remove(grid);
+            return true;
+        }
+        flight.Excluded.Add(grid);
         return false;
     }
 
@@ -111,6 +132,7 @@ public sealed partial class ShipSensorsSystem
             var delta = center - position;
             var range = delta.Length();
             var radar = false;
+            var identified = false;
             switch (missile.Mode)
             {
                 case SandboxMode.SemiActive:
@@ -126,8 +148,12 @@ public sealed partial class ShipSensorsSystem
                     if (Math.Abs(Angle.ShortestDistance(heading, delta.ToWorldAngle()).Degrees) > missile.ScanArc * 0.5f)
                         continue;
                     var radius = missile.ActiveSensitivity * GetAspectRcs(delta, range, _widthCache[grid], _heightCache[grid], _gridWorldRot[grid]);
-                    radar = range <= radius && range <= radius * GetOcclusionRangeMul(position, center, range,
-                        _diagonalCache[grid], uid, grid, grids);
+                    if (range <= radius)
+                    {
+                        radius *= GetOcclusionRangeMul(position, center, range, _diagonalCache[grid], uid, grid, grids);
+                        radar = range <= radius;
+                        identified = range <= radius * ArsFirmPortion;
+                    }
                     if (!radar && range > missile.InfraredSensitivity * MathF.Sqrt(_thermalCache.GetValueOrDefault(grid)))
                         continue;
                     break;
@@ -148,7 +174,7 @@ public sealed partial class ShipSensorsSystem
                     Designation = designation,
                 };
             }
-            if (!candidate || flight.Contacts.ContainsKey(grid) ||
+            if (!candidate || !MatchesSandboxCompany(flight, grid, identified) || flight.Contacts.ContainsKey(grid) ||
                 missile.Mode == SandboxMode.Active && flight.Plan.Tracks.Length == 0 && !HasComp<ShuttleComponent>(grid) &&
                 !_emissionsCache.ContainsKey(grid) && grid != missile.Target)
                 continue;
@@ -167,6 +193,14 @@ public sealed partial class ShipSensorsSystem
 
     private void AssignSandboxTracks(SandboxFlight flight)
     {
+        if (flight.Excluded.Count > 0)
+        {
+            for (var i = flight.Targets.Count - 1; i >= 0; i--)
+            {
+                if (flight.Excluded.Contains(flight.Targets[i]))
+                    flight.Targets.RemoveAt(i);
+            }
+        }
         flight.Rally = null;
         if (!flight.Split && flight.Members.Count > 1 && flight.Targets.Count > 0)
         {
@@ -181,6 +215,11 @@ public sealed partial class ShipSensorsSystem
             if (!TryComp<SandboxMissileComponent>(uid, out var missile) || missile.Holding ||
                 !TryComp<TargetSeekingComponent>(uid, out var seeker))
                 continue;
+            if (missile.Target is { } previous && flight.Excluded.Contains(previous))
+            {
+                missile.Target = null;
+                missile.Spread = 0;
+            }
             EntityUid? alert = null;
             if (missile.Mode != SandboxMode.Cursor && !missile.Blind && flight.Targets.Count > 0 && Transform(uid).MapID == flight.Map &&
                 (missile.Released || !flight.Plan.Loiter && missile.Waypoint >= flight.Plan.Route.Length))

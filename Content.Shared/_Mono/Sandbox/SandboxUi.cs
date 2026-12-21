@@ -23,7 +23,7 @@ public enum SandboxRound : byte { Empty, Legacy, BVK, BVCM, Atlant }
 
 [Serializable, NetSerializable]
 public sealed record SandboxPlan(SandboxMode Mode, Vector2 Aim, Vector2[] Route, NetEntity[] Tracks,
-    bool Loiter, bool Link, bool Weave)
+    bool Loiter, bool Link, bool Weave, string? Company, bool ExcludeCompany)
 {
     public const int MaxPoints = 12;
     public const int MaxTracks = 16;

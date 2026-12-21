@@ -7,6 +7,7 @@ using Content.Server.Administration.Logs;
 using Content.Server.Explosion.EntitySystems;
 using Content.Server.Power.EntitySystems;
 using Content.Server.Weapons.Ranged.Systems;
+using Content.Shared._Mono.Company;
 using Content.Shared._Mono.Projectiles;
 using Content.Shared._Mono.Sandbox;
 using Content.Shared._Mono.Sensors;
@@ -22,12 +23,14 @@ using Robust.Server.GameObjects;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
+using Robust.Shared.Prototypes;
 using Robust.Shared.Timing;
 
 namespace Content.Server._Mono.Sandbox;
 
 public sealed partial class SandboxSystem : EntitySystem
 {
+    [Dependency] private IPrototypeManager _prototypes = default!;
     [Dependency] private FireControlSystem _fire = default!;
     [Dependency] private CrewedShuttleSystem _crew = default!;
     [Dependency] private GunSystem _guns = default!;
@@ -211,6 +214,9 @@ public sealed partial class SandboxSystem : EntitySystem
             if (!InRange(origin, point, range))
                 return false;
         }
+        if (plan.Company is { } company && (plan.Mode == SandboxMode.Cursor || company is "None" or { Length: > 128 } ||
+            !_prototypes.HasIndex<CompanyPrototype>(company)))
+            return false;
         if (plan.Tracks.Length == 0 && plan.Mode != SandboxMode.SemiActive)
             return true;
         if (!TryComp<GridSensorsComponent>(host, out var sensors))
@@ -364,6 +370,7 @@ public sealed partial class SandboxSystem : EntitySystem
         {
             if (flight.Plan.Mode == SandboxMode.Cursor || !TryGetEntity(net, out var target) ||
                 !TryComp<GridSensorsComponent>(flight.Host, out var sensors) || !sensors.Contacts.TryGetValue(net, out var contact) ||
+                !_sensors.MatchesSandboxCompany(flight, target.Value, false) ||
                 flight.Plan.Mode == SandboxMode.SemiActive && !_sensors.HasSandboxLock(flight.Host, target.Value) ||
                 flight.Plan.Mode == SandboxMode.Passive && (contact.Flags & SensorContactFlags.PassiveRadar) == 0)
                 continue;

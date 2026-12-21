@@ -83,6 +83,7 @@ public sealed class SandboxFlight(EntityUid console, EntityUid host, MapId map, 
     public bool Split;
     public List<EntityUid> Members = new();
     public Dictionary<EntityUid, SandboxReturn> Contacts = new();
+    public HashSet<EntityUid> Excluded = new();
     public List<EntityUid> Targets = new();
     public int[] Counts = new int[SandboxPlan.MaxSalvo];
 }

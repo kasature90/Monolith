@@ -41,6 +41,10 @@
                         <Control HorizontalExpand="True"/>
                         <Button Name="Center" Text="{Loc 'sandbox-center'}" StyleClasses="ButtonSquare"/>
                     </BoxContainer>
+                    <BoxContainer Name="Filter" SeparationOverride="3">
+                        <OptionButton Name="CompanyRule"/>
+                        <OptionButton Name="Company" Filterable="True" Visible="False" HorizontalExpand="True"/>
+                    </BoxContainer>
                     <sandbox:SandboxScope Name="Scope" VerticalExpand="True" HorizontalExpand="True"/>
                     <BoxContainer>
                         <Label Name="Range" StyleClasses="LabelKeyText" HorizontalExpand="True"/>

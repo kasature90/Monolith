@@ -1,0 +1,37 @@
+- type: latheRecipe
+  id: SandboxBVKMissile
+  result: SandboxBVKMissile
+  categories:
+  - Components
+  completetime: 450
+  materials:
+    Iridite: 5000
+    Plastitanium: 8000
+    Gold: 3000
+    Lithium: 2000
+  entities:
+    MaterialIndustryFCS: 2
+    MaterialIndustrySensors: 2
+    MaterialIndustryElectronicsAdvanced: 3
+    MicroprocessorEconomy3: 4
+    CapacitorEconomy3: 2
+    RadioEconomy2: 2
+
+- type: latheRecipe
+  id: SandboxBVCMMissile
+  result: SandboxBVCMMissile
+  categories:
+  - Components
+  completetime: 600
+  materials:
+    Iridite: 10000
+    Plastitanium: 3000
+    Gold: 5000
+    Lithium: 4000
+  entities:
+    MaterialIndustryFCS: 3
+    MaterialIndustrySensors: 4
+    MaterialIndustryElectronicsAdvanced: 5
+    MicroprocessorEconomy3: 6
+    CapacitorEconomy3: 4
+    RadioEconomy2: 4

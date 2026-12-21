@@ -1,0 +1,76 @@
+- type: entity
+  parent: ShipMissileSandboxHE
+  id: ShipMissileSandboxBVK
+  name: SS-N-40 8K35 BVK missile
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    layers:
+    - state: 8k35_bvk
+      map: ["enum.AmmoVisualLayers.Base"]
+    - state: plume
+      shader: unshaded
+      offset: 1, 0
+  - type: Projectile
+    damage:
+      types:
+        Structural: 7500
+        Blunt: 600
+        Heat: 300
+  - type: Explosive
+    totalIntensity: 15000
+  - type: TargetGuided
+    turnRate: 110
+    maxLifetime: 120
+    fallbackTime: 120
+  - type: TimedDespawn
+    lifetime: 120
+
+- type: entity
+  parent: ShipMissileSandboxBVK
+  id: ShipMissileSandboxBVCM
+  name: SS-N-40 8K35 BVCM missile
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: Sprite
+    layers:
+    - state: 8k35_bvcm
+      map: ["enum.AmmoVisualLayers.Base"]
+    - state: plume
+      shader: unshaded
+      offset: 1, 0
+  - type: Destructible
+    thresholds:
+    - trigger:
+        !type:DamageTrigger
+        damage: 10
+      behaviors:
+      - !type:DoActsBehavior
+        acts: [ "Destruction" ]
+      - !type:ExplodeBehavior
+
+- type: entity
+  parent: SandboxHEMissile
+  id: SandboxBVKMissile
+  name: SS-N-40 8K35 BVK cruise missile
+  description: A heavy Sandbox with an onboard seeker and a reinforced casing. Program its flight from a Sandbox mission planner.
+  components:
+  - type: CartridgeAmmo
+    proto: ShipMissileSandboxBVK
+  - type: Sprite
+    layers:
+    - state: 8k35_bvk
+      map: ["enum.AmmoVisualLayers.Base"]
+
+- type: entity
+  parent: SandboxBVKMissile
+  id: SandboxBVCMMissile
+  name: SS-N-40 8K35 BVCM cruise missile
+  description: Trades the BVK's armor for a bank of decoy launchers. One good hit from point defense will tear it apart.
+  components:
+  - type: CartridgeAmmo
+    proto: ShipMissileSandboxBVCM
+  - type: Sprite
+    layers:
+    - state: 8k35_bvcm
+      map: ["enum.AmmoVisualLayers.Base"]

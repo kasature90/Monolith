@@ -24,11 +24,11 @@
                     <ScrollContainer HScrollEnabled="False" VerticalExpand="True">
                         <BoxContainer Name="Tubes" Orientation="Vertical" SeparationOverride="1"/>
                     </ScrollContainer>
-                    <BoxContainer>
+                    <BoxContainer Name="TrackHeader">
                         <Label Text="{Loc 'sandbox-tracks'}" StyleClasses="LabelKeyText" HorizontalExpand="True"/>
                         <Button Name="ClearTracks" Text="{Loc 'sandbox-any'}" StyleClasses="ButtonSquare"/>
                     </BoxContainer>
-                    <ScrollContainer HScrollEnabled="False" VerticalExpand="True" SizeFlagsStretchRatio="1.6">
+                    <ScrollContainer Name="TrackList" HScrollEnabled="False" VerticalExpand="True" SizeFlagsStretchRatio="1.6">
                         <BoxContainer Name="Tracks" Orientation="Vertical" SeparationOverride="1"/>
                     </ScrollContainer>
                     <controls:ConfirmButton Name="Launch" Text="{Loc 'sandbox-launch'}" ConfirmationText="{Loc 'sandbox-launch-confirm'}" StyleClasses="ButtonSquare"/>

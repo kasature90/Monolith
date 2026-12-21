@@ -21,6 +21,7 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
     private Dictionary<NetEntity, Button> _missileRows = new();
     private int _flight;
     private int? _pending;
+    private TimeSpan _timeout;
     private bool _selectNew;
     public event Action<BoundUserInterfaceMessage>? OnRequest;
 
@@ -82,7 +83,7 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
     {
         _mode = mode;
         Link.Visible = mode == SandboxMode.Active;
-        ClearTracks.Visible = Tracks.Visible = mode != SandboxMode.Cursor;
+        TrackHeader.Visible = TrackList.Visible = mode != SandboxMode.Cursor;
         Edited();
     }
 
@@ -122,16 +123,17 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         }
         var rounds = launch ? selection.Select(id => state.Tubes.First(t => t.Id == id).Round).ToArray() : [];
         _pending = state.Revision;
+        _timeout = _timing.RealTime + TimeSpan.FromSeconds(2);
         _selectNew = launch || order == SandboxOrder.Retask;
         OnRequest?.Invoke(new SandboxCommand(state.Revision, order, selection, plan, rounds));
-        Edited();
+        UpdateButtons();
     }
 
     public void Refresh(SandboxState state)
     {
         var old = Scope.State;
-        Scope.State = state;
-        if (_pending != null)
+        Scope.SetState(state);
+        if (_pending != null && (state.Revision != _pending || _timing.RealTime >= _timeout))
         {
             if (_selectNew && state.Revision != _pending && old != null)
             {
@@ -248,7 +250,7 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         }
         else if (!Scope.Selection.Remove(id) && Scope.Selection.Count < SandboxPlan.MaxSalvo)
             Scope.Selection.Add(id);
-        _flight = Scope.Selection.Count == 0 ? 0 : flight;
+        _flight = Scope.Selection.Contains(id) ? flight : state.Missiles.FirstOrDefault(m => Scope.Selection.Contains(m.Id)).Flight;
         Edited();
     }
 
@@ -271,12 +273,16 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         Problem.Visible = problem != null;
         Problem.Text = problem == null ? string.Empty : Loc.GetString(problem);
         var invalid = lost || unlocked || outOfRange || Scope.Aim == null || _pending != null;
-        Launch.Disabled = !state.Online || _tubes.Count == 0 || invalid;
+        var blocked = !state.Online || _tubes.Count == 0 || invalid;
+        if (!Launch.IsConfirming || blocked)
+            Launch.Disabled = blocked;
         var none = Scope.Selection.Count == 0 || _pending != null;
         Retask.Disabled = none || invalid;
         Hold.Disabled = none || !state.Missiles.Any(x => Scope.Selection.Contains(x.Id) && x.Phase != SandboxPhase.Hold);
         Resume.Disabled = none || !state.Missiles.Any(x => Scope.Selection.Contains(x.Id) && x.Phase == SandboxPhase.Hold);
-        Destroy.Disabled = Attack.Disabled = none;
+        if (!Destroy.IsConfirming || none)
+            Destroy.Disabled = none;
+        Attack.Disabled = none;
         Undo.Disabled = Scope.Route.Count == 0;
         ClearTracks.Disabled = Scope.Tracks.Count == 0;
     }

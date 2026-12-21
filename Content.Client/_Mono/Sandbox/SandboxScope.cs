@@ -9,7 +9,11 @@ namespace Content.Client._Mono.Sandbox;
 
 public sealed class SandboxScope : Control
 {
-    public SandboxState? State;
+    public SandboxState? State { get; private set; }
+    private List<UIBox2> _occupied = new();
+    private List<string> _names = new();
+    private List<string> _numbers = new();
+    private string[] _points = new string[SandboxPlan.MaxPoints];
     public Vector2? Aim;
     public List<Vector2> Route = new();
     public HashSet<NetEntity> Tracks = new();
@@ -24,7 +28,7 @@ public sealed class SandboxScope : Control
     private bool _dragging;
     private Font _font;
     private Color _background = Color.FromHex("#0b100f");
-    private Color _grid = Color.FromHex("#283b34");
+    private Color _grid = Color.ToSrgb(Color.FromHex("#31453f"));
     private Color _own = Color.FromHex("#93e1ae");
     private Color _track = Color.FromHex("#b4cbd1");
     private Color _selected = Color.FromHex("#ffab67");
@@ -35,6 +39,19 @@ public sealed class SandboxScope : Control
         _font = new VectorFont(cache.GetResource<FontResource>("/Fonts/NotoSans/NotoSans-Regular.ttf"), 10);
         MouseFilter = MouseFilterMode.Stop;
         RectClipContent = true;
+        for (var i = 0; i < _points.Length; i++)
+            _points[i] = (i + 1).ToString();
+    }
+
+    public void SetState(SandboxState state)
+    {
+        State = state;
+        _names.Clear();
+        _numbers.Clear();
+        foreach (var contact in state.Tracks)
+            _names.Add(contact.Name ?? contact.Id.ToString());
+        foreach (var missile in state.Missiles)
+            _numbers.Add(missile.Flight.ToString());
     }
 
     private Vector2 Origin => State?.Origin ?? Vector2.Zero;
@@ -56,13 +73,20 @@ public sealed class SandboxScope : Control
         for (var i = 1; i <= 4; i++)
             handle.DrawCircle(origin, Radius * Scale * i / 4f, _grid, false);
         handle.DrawCircle(origin, 4 * UIScale, _own);
+        _occupied.Clear();
+        foreach (var contact in State.Tracks)
+        {
+            var marker = Screen(contact.Position);
+            if (OnScreen(marker))
+                _occupied.Add(UIBox2.FromDimensions(marker - new Vector2(4), new Vector2(8)));
+        }
         var previous = origin;
         for (var i = 0; i < Route.Count; i++)
         {
             var point = Screen(Route[i]);
             handle.DrawLine(previous, point, _own);
             handle.DrawCircle(point, 4 * UIScale, _own, false);
-            handle.DrawString(_font, point + new Vector2(5, -4), (i + 1).ToString(), UIScale, _own);
+            LabelAt(handle, point, _points[i], _own);
             previous = point;
         }
         if (Aim is { } aim)
@@ -71,24 +95,54 @@ public sealed class SandboxScope : Control
             handle.DrawLine(previous, point, _selected);
             handle.DrawCircle(point, 8 * UIScale, _selected, false);
         }
-        foreach (var contact in State.Tracks)
+        for (var i = 0; i < State.Tracks.Length; i++)
         {
+            var contact = State.Tracks[i];
             var point = Screen(contact.Position);
             if (!OnScreen(point))
                 continue;
             var color = Tracks.Contains(contact.Id) ? _selected : _track;
             var d = new Vector2(3 * UIScale);
             handle.DrawRect(new UIBox2(point - d, point + d), color, contact.Locked);
-            handle.DrawString(_font, point + new Vector2(6, -3), contact.Name ?? contact.Id.ToString(), UIScale, color);
+            LabelAt(handle, point, _names[i], color);
         }
-        foreach (var missile in State.Missiles)
+        for (var i = 0; i < State.Missiles.Length; i++)
         {
+            var missile = State.Missiles[i];
             var point = Screen(missile.Position);
             if (!OnScreen(point))
                 continue;
             var color = Selection.Contains(missile.Id) ? Color.White : _own;
             handle.DrawCircle(point, 2.5f * UIScale, color);
-            handle.DrawString(_font, point + new Vector2(4, 10), missile.Flight.ToString(), UIScale, color);
+            LabelAt(handle, point, _numbers[i], color);
+        }
+    }
+
+    private void LabelAt(DrawingHandleScreen handle, Vector2 point, string text, Color color)
+    {
+        if (!OnScreen(point))
+            return;
+        var size = handle.GetDimensions(_font, text, UIScale) + new Vector2(3);
+        var gap = 6 * UIScale;
+        for (var i = 0; i < 4; i++)
+        {
+            var offset = new Vector2((i & 1) == 0 ? gap : -gap - size.X, i < 2 ? -gap - size.Y : gap);
+            var box = UIBox2.FromDimensions(point + offset, size);
+            if (box.Left < 0 || box.Top < 0 || box.Right > PixelSize.X || box.Bottom > PixelSize.Y)
+                continue;
+            var overlap = false;
+            foreach (var prior in _occupied)
+            {
+                if (!prior.Intersects(box))
+                    continue;
+                overlap = true;
+                break;
+            }
+            if (overlap)
+                continue;
+            _occupied.Add(box);
+            handle.DrawString(_font, new Vector2(box.Left + 1, box.Bottom - 3), text, UIScale, color);
+            return;
         }
     }
 

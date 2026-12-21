@@ -503,7 +503,7 @@ public sealed partial class FireControlSystem : EntitySystem
     /// <summary>
     /// Attempts to fire a weapon, handling aiming and firing logic.
     /// </summary>
-    public bool AttemptFire(EntityUid weapon, EntityUid user, EntityCoordinates coords, FireControllableComponent? comp = null, bool noServer = false)
+    public bool AttemptFire(EntityUid weapon, EntityUid user, EntityCoordinates coords, FireControllableComponent? comp = null, bool noServer = false, bool sandbox = false)
     {
         if (!Resolve(weapon, ref comp))
             return false;
@@ -542,6 +542,9 @@ public sealed partial class FireControlSystem : EntitySystem
             var goalAngle = Angle.FromWorldVec(direction);
             _rotateToFace.TryRotateTo(weapon, goalAngle, 0f, Angle.FromDegrees(1), float.MaxValue, weaponXform);
         }
+
+        if (sandbox)
+            return _gun.ShootSandbox(weapon, gun, coords);
 
         _gun.AttemptShots(user, weapon, gun, coords, TimeSpan.FromSeconds(0.2));
         return true;

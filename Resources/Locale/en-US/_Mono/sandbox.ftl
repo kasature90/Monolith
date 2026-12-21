@@ -55,6 +55,13 @@ sandbox-passive-tooltip = { sandbox-cost }
 sandbox-cursor-tooltip = { sandbox-cost }
     Move your cursor over the scope to steer the selected flight.
     No radar lock needed.
+sandbox-tube-Empty = Load a BVK, BVCM or ATLANT to use this launcher.
+sandbox-tube-Legacy = Fire and steer the 8K30 from the gunnery console.
+sandbox-tube-BVK = Conventional warhead. Takes more hits than a BVCM but has no flares.
+sandbox-tube-BVCM = Flares: +{$cost} CPU per missile.
+    Same warhead as the BVK. Fires flares in pairs, but one hit can take it out.
+sandbox-tube-Atlant = Flares: +{$cost} CPU per missile.
+    Nuclear warhead. Self-destruct sets it off too.
 sandbox-link-tooltip = { sandbox-cost }
     Shares the missile's radar contacts with your ship,
     even beyond your own radar's range.
@@ -67,6 +74,9 @@ sandbox-loiter-tooltip = { sandbox-cost }
 sandbox-plot-tooltip = { sandbox-cost }
     Click the scope to plot up to {$limit} waypoints. Drag a point to move it.
     Missiles follow them in order before heading for the target.
+sandbox-undo-tooltip = Removes the last waypoint, even if you just moved an earlier one.
+sandbox-center-tooltip = Centers the scope on your ship without changing the zoom.
+sandbox-position-tooltip = Cursor coordinates and distance from your ship.
 sandbox-mark-tooltip = Sets the destination after the last waypoint.
     With no track selected, active seekers search near this point.
 sandbox-tracks-tooltip = { sandbox-cost }
@@ -76,6 +86,8 @@ sandbox-any-tooltip = Clears the track list. Company filters still apply.
 sandbox-iff-cost = { sandbox-cost }
     Your ship or the missile has to identify the company first.
     Unidentified ships are still valid targets.
+sandbox-launch-load-tooltip = Extra CPU needed to fire all selected launchers.
+sandbox-upload-load-tooltip = CPU the selected missiles use now and what they'll use after upload.
 sandbox-launch-tooltip = Formation: +{$cost} CPU per missile for a salvo.
     Missiles launch together, share contacts and split up on approach.
 sandbox-group-tooltip = Selects the whole flight when you pick a missile.
@@ -94,8 +106,8 @@ sandbox-range-tooltip = Rings show distance from your ship.
 sandbox-extras = Formation: +{$formation} CPU per missile. Flares: +{$decoys} CPU per BVCM or ATLANT.
     If you go over capacity, newer flights fly straight until there's enough CPU.
 sandbox-no-servers = No Sandbox guidance servers online.
-sandbox-insufficient = Not enough CPU. Drop a feature or bring another guidance server online.
-sandbox-overload = Guidance overloaded! Newer flights lose guidance first.
+sandbox-insufficient = Not enough CPU. Try a simpler plan.
+sandbox-overload = CPU overload! Newer flights lose guidance.
 sandbox-no-feed = No CPU
 sandbox-phase-Cruise = Cruise
 sandbox-phase-Route = Transit
@@ -105,6 +117,6 @@ sandbox-phase-Hold = Stopped
 sandbox-phase-Inertial = Inertial
 sandbox-offline = No fire control link.
 sandbox-no-tubes = No powered Sandbox launchers connected.
-sandbox-lost = Lost a selected track. Clear it or wait for contact.
-sandbox-no-lock = SARH needs a radar lock from this ship's gunnery console.
+sandbox-lost = Track lost. Clear it or wait for contact.
+sandbox-no-lock = Lock the target at the gunnery console.
 sandbox-outside = Part of the flight plan is out of range.

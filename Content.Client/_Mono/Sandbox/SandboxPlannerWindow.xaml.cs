@@ -210,6 +210,8 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         {
             var tube = state.Tubes[i];
             var button = Row(Tubes, _tubeRows, tube.Id, SelectTube);
+            if (old == null || i >= old.Tubes.Length || old.Tubes[i].Id != tube.Id || old.Tubes[i].Round != tube.Round)
+                button.ToolTip = Loc.GetString($"sandbox-tube-{tube.Round}", ("cost", state.Costs.Defense(tube.Round)));
             button.Text = Loc.GetString("sandbox-tube", ("index", i + 1), ("round", Loc.GetString($"sandbox-round-{tube.Round}")),
                 ("time", tube.Cooldown > 0 ? Loc.GetString("sandbox-seconds", ("time", tube.Cooldown)) : string.Empty));
             button.Disabled = !Ready(tube);

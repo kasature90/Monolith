@@ -37,18 +37,19 @@
                     <BoxContainer SeparationOverride="3">
                         <Button Name="Mark" Text="{Loc 'sandbox-mark'}" ToolTip="{Loc 'sandbox-mark-tooltip'}" StyleClasses="ButtonSquare" ToggleMode="True"/>
                         <Button Name="Plot" Text="{Loc 'sandbox-plot'}" StyleClasses="ButtonSquare" ToggleMode="True"/>
-                        <Button Name="Undo" Text="{Loc 'sandbox-undo'}" StyleClasses="ButtonSquare"/>
-                        <Control HorizontalExpand="True"/>
-                        <Button Name="Center" Text="{Loc 'sandbox-center'}" StyleClasses="ButtonSquare"/>
+                        <Button Name="Undo" Text="{Loc 'sandbox-undo'}" ToolTip="{Loc 'sandbox-undo-tooltip'}" StyleClasses="ButtonSquare"/>
                     </BoxContainer>
-                    <BoxContainer Name="Filter" SeparationOverride="3">
-                        <OptionButton Name="CompanyRule"/>
-                        <OptionButton Name="Company" Filterable="True" Visible="False" HorizontalExpand="True"/>
+                    <BoxContainer SeparationOverride="3">
+                        <Button Name="Center" Text="{Loc 'sandbox-center'}" ToolTip="{Loc 'sandbox-center-tooltip'}" StyleClasses="ButtonSquare"/>
+                        <BoxContainer Name="Filter" HorizontalExpand="True" SeparationOverride="3">
+                            <OptionButton Name="CompanyRule"/>
+                            <OptionButton Name="Company" Filterable="True" Visible="False" HorizontalExpand="True"/>
+                        </BoxContainer>
                     </BoxContainer>
                     <sandbox:SandboxScope Name="Scope" VerticalExpand="True" HorizontalExpand="True"/>
                     <BoxContainer>
                         <Label Name="Range" MouseFilter="Pass" ToolTip="{Loc 'sandbox-range-tooltip'}" StyleClasses="LabelKeyText" HorizontalExpand="True"/>
-                        <Label Name="CoordinatesLabel"/>
+                        <Label Name="CoordinatesLabel" MouseFilter="Pass" ToolTip="{Loc 'sandbox-position-tooltip'}"/>
                     </BoxContainer>
                 </BoxContainer>
                 <BoxContainer Orientation="Vertical" MinWidth="252" MaxWidth="278" SeparationOverride="3">
@@ -70,10 +71,10 @@
             </BoxContainer>
             <BoxContainer SeparationOverride="16">
                 <Label Name="Processing" MouseFilter="Pass" StyleClasses="LabelKeyText"/>
-                <Label Name="LaunchLoad" Visible="False"/>
-                <Label Name="UploadLoad" Visible="False"/>
+                <Label Name="LaunchLoad" Visible="False" MouseFilter="Pass" ToolTip="{Loc 'sandbox-launch-load-tooltip'}"/>
+                <Label Name="UploadLoad" Visible="False" MouseFilter="Pass" ToolTip="{Loc 'sandbox-upload-load-tooltip'}"/>
+                <Label Name="Problem" Visible="False" HorizontalExpand="True" Align="Right" Modulate="#e8ae71"/>
             </BoxContainer>
-            <Label Name="Problem" Visible="False" Modulate="#e8ae71"/>
         </BoxContainer>
     </PanelContainer>
 </controls:FancyWindow>

@@ -1,0 +1,61 @@
+- type: entity
+  parent: BaseComputerAiAccess
+  id: ComputerSandboxPlanner
+  name: Sandbox mission planner
+  description: A dedicated fire control station for the 8K35 and ATLANT. Connects to the ship's gunnery server.
+  components:
+  - type: ApcPowerReceiver
+    powerLoad: 500
+  - type: ExtensionCableReceiver
+  - type: ActivatableUIRequiresPower
+  - type: ActivatableUIRequiresAnchor
+  - type: Sprite
+    sprite: _Mono/Structures/Machines/computers.rsi
+    layers:
+    - map: ["computerLayerBody"]
+      state: computer_not_rot
+    - map: ["computerLayerKeyboard"]
+      state: gunnery_keyboard
+    - map: ["computerLayerScreen"]
+      state: gunnery_screen
+    - map: ["computerLayerKeys"]
+      state: gunnery_keys
+    - map: ["enum.WiresVisualLayers.MaintenancePanel"]
+      state: generic_panel_open
+  - type: SandboxPlanner
+  - type: TargetSeekingTarget
+  - type: ActivatableUI
+    singleUser: true
+    blockSpectators: true
+    key: enum.SandboxUiKey.Key
+  - type: UserInterface
+    interfaces:
+      enum.SandboxUiKey.Key:
+        type: SandboxPlannerBoundUserInterface
+      enum.WiresUiKey.Key:
+        type: WiresBoundUserInterface
+  - type: Computer
+    board: SandboxPlannerCircuitboard
+  - type: ShipRepairable
+    repairTime: 7
+    repairCost: 25
+
+- type: entity
+  parent: BaseComputerCircuitboard
+  id: SandboxPlannerCircuitboard
+  name: Sandbox mission planner board
+  components:
+  - type: Sprite
+    state: cpu_command
+  - type: ComputerBoard
+    prototype: ComputerSandboxPlanner
+
+- type: latheRecipe
+  parent: BaseGoldCircuitboardRecipe
+  id: SandboxPlannerCircuitboard
+  result: SandboxPlannerCircuitboard
+  materials:
+    Gold: 500
+    Iridite: 500
+    Glass: 500
+    Copper: 500

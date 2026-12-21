@@ -9,6 +9,7 @@
 #  - ShieldControlComputerCircuitboard
 #  - MachineShieldMS225Circuitboard
   - GunneryControlComputerCircuitboard
+  - SandboxPlannerCircuitboard
   - MachineGCSLowCircuitboard
   - MachineGCSMediumCircuitboard
   - MachineGCSHighCircuitboard

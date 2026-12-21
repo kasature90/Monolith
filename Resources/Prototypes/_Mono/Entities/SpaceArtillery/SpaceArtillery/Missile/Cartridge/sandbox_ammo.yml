@@ -4,6 +4,7 @@
   parent: ShipMissileBase
   categories: [ HideSpawnMenu ]
   components:
+  - type: SandboxMissile
   - type: Projectile
     damage:
       types:
@@ -127,6 +128,8 @@
   parent: ShipMissileBase
   categories: [ HideSpawnMenu ]
   components:
+  - type: SandboxMissile
+    countermeasures: 8
   - type: Projectile
     damage:
       types:
@@ -199,6 +202,8 @@
     - SandboxCruiseMissiles
   - type: Item
     size: Huge
+  - type: SandboxPayload
+    round: Atlant
   - type: CartridgeAmmo
     proto: ShipMissileSandboxNuke
     deleteOnSpawn: true

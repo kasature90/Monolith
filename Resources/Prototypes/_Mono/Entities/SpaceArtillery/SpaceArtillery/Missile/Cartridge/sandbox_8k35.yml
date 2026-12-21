@@ -39,6 +39,8 @@
     - state: plume
       shader: unshaded
       offset: 1, 0
+  - type: SandboxMissile
+    countermeasures: 6
   - type: Destructible
     thresholds:
     - trigger:
@@ -55,6 +57,8 @@
   name: SS-N-40 8K35 BVK cruise missile
   description: A heavy Sandbox with an onboard seeker and a reinforced casing. Program its flight from a Sandbox mission planner.
   components:
+  - type: SandboxPayload
+    round: BVK
   - type: CartridgeAmmo
     proto: ShipMissileSandboxBVK
   - type: Sprite
@@ -68,9 +72,21 @@
   name: SS-N-40 8K35 BVCM cruise missile
   description: Trades the BVK's armor for a bank of decoy launchers. One good hit from point defense will tear it apart.
   components:
+  - type: SandboxPayload
+    round: BVCM
   - type: CartridgeAmmo
     proto: ShipMissileSandboxBVCM
   - type: Sprite
     layers:
     - state: 8k35_bvcm
       map: ["enum.AmmoVisualLayers.Base"]
+
+- type: entity
+  parent: SparkFlare
+  id: SandboxDecoy
+  categories: [ HideSpawnMenu ]
+  components:
+  - type: TimedDespawn
+    lifetime: 2.5
+  - type: TargetSeekingTarget
+    requireSeekerWhitelist: true

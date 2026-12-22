@@ -25,12 +25,12 @@
     layers:
     - state: rack
     - map: [upper]
-      rsi: _Mono/Objects/Weapons/Guns/Ammunition/Explosives/sandbox.rsi
+      sprite: _Mono/Objects/Weapons/Guns/Ammunition/Explosives/sandbox.rsi
       state: 8k30
       offset: 0.15625, 0.3125
       visible: false
     - map: [lower]
-      rsi: _Mono/Objects/Weapons/Guns/Ammunition/Explosives/sandbox.rsi
+      sprite: _Mono/Objects/Weapons/Guns/Ammunition/Explosives/sandbox.rsi
       state: 8k30
       offset: 0.15625, -0.03125
       visible: false

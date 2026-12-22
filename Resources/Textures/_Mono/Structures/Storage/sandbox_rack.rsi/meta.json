@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "license": "CC-BY-SA-3.0",
+  "copyright": "Plastitanium window frames from the Wallening by Kryson and /tg/station contributors, ported by Jacquerel and Smartkar. Connected states 4, 12 and 8 from window_frame_plastitanium.dmi and frame_faces/window_frame_plastitanium.dmi at https://github.com/tgstation/tgstation/tree/7146a6bb1051b2d674f1156a215ee04a30de3ad4/icons/obj/smooth_structures/platform",
+  "size": {
+    "x": 96,
+    "y": 32
+  },
+  "states": [
+    {
+      "name": "rack"
+    }
+  ]
+}

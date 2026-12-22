@@ -69,6 +69,8 @@
   name: SS-N-40 8K35-BVK cruise missile
   description: A development of the 8K30 to handle new threats and enhance mission capabilities. The upgrades include full electronics overhauls, advanced seekers for IR/EM/radar, datalink capabilities, and a heftier payload. In it's terminal phase, a snake pattern is utilized to throw off the predictive guidance of PD guns & anti-munition missiles. This is a fearsome weapon by any metric.
   components:
+  - type: Tag
+    tags: [SandboxCruiseMissiles, SandboxBVK]
   - type: SandboxPayload
     round: BVK
   - type: CartridgeAmmo
@@ -84,6 +86,8 @@
   name: SS-N-40 8K35-BVCM cruise missile
   description: A development of the 8K30 to handle new threats and enhance mission capabilities. The upgrades include full electronics overhauls, advanced seekers for IR/EM/radar, datalink capabilities, and a heftier payload. In it's terminal phase, a snake pattern is utilized to throw off the predictive guidance of PD guns & anti-munition missiles. This is a fearsome weapon by any metric. On this variant, the armor reinforcing is sacrificed for 6 heavy-duty countermeasures deployed in the terminal phase, or when an anti-munition seeker is detected.
   components:
+  - type: Tag
+    tags: [SandboxCruiseMissiles, SandboxBVCM]
   - type: SandboxPayload
     round: BVCM
   - type: CartridgeAmmo

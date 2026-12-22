@@ -210,6 +210,7 @@
   - type: Tag
     tags:
     - SandboxCruiseMissiles
+    - SandboxAtlant
   - type: Item
     size: Huge
   - type: SandboxLoad

@@ -339,7 +339,7 @@ public sealed partial class AmmoLoaderSystem : EntitySystem
         if (!TryComp<BallisticAmmoProviderComponent>(gunUid, out var artilleryAmmo))
             return true;
 
-        if (artilleryAmmo.Count == 0)
+        if (artilleryAmmo.Count == 0 || artilleryAmmo.Count < artilleryAmmo.Capacity && HasComp<SandboxLauncherComponent>(gunUid))
             return true;
         if (TryComp<BallisticAmmoProviderComponent>(incomingAmmo, out _))
         {

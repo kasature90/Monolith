@@ -19,7 +19,9 @@ using Content.Shared.Database;
 using Content.Shared.Interaction;
 using Content.Shared.UserInterface;
 using Content.Shared.Weapons.Ranged.Components;
+using Content.Shared.Weapons.Ranged.Events;
 using Robust.Server.GameObjects;
+using Robust.Shared.Containers;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Player;
@@ -46,6 +48,7 @@ public sealed partial class SandboxSystem : EntitySystem
     [Dependency] private TriggerSystem _trigger = default!;
 
     private const SandboxUiKey Key = SandboxUiKey.Key;
+    private HashSet<EntityUid> _launcherChanges = new();
     private (EntityUid Launcher, SandboxRound Round, SandboxFlight Flight)? _launch;
 
     public override void Initialize()
@@ -57,10 +60,27 @@ public sealed partial class SandboxSystem : EntitySystem
             subs.Event<SandboxCommand>(OnCommand);
             subs.Event<SandboxAim>(OnAim);
         });
+        SubscribeLocalEvent<SandboxLauncherComponent, TakeAmmoEvent>(OnTakeAmmo, before: [_guns.GetType()]);
+        SubscribeLocalEvent<SandboxLauncherComponent, EntInsertedIntoContainerMessage>(OnLoadChanged);
+        SubscribeLocalEvent<SandboxLauncherComponent, EntRemovedFromContainerMessage>(OnLoadChanged);
         SubscribeLocalEvent<SandboxPlannerComponent, ComponentShutdown>(OnPlannerShutdown);
         SubscribeLocalEvent<SandboxMissileComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<SandboxMissileComponent, EntityStartedBeingSeekedTargetEvent>(OnThreat);
     }
+
+    private void OnTakeAmmo(EntityUid uid, SandboxLauncherComponent component, TakeAmmoEvent args)
+    {
+        if (args.WillBeFired && args.Shots == 1)
+            _guns.SelectSandboxRound(uid, _launch is { } launch && launch.Launcher == uid ? launch.Round : SandboxRound.Legacy);
+    }
+
+    private void OnLoadChanged(EntityUid uid, SandboxLauncherComponent component, ContainerModifiedMessage args)
+    {
+        if (Transform(uid).GridUid is { } grid)
+            LaunchersChanged(grid);
+    }
+
+    internal void LaunchersChanged(EntityUid grid) => _launcherChanges.Add(grid);
 
     private bool Authorized(Entity<SandboxPlannerComponent> console, EntityUid actor, out EntityUid host)
     {
@@ -98,7 +118,10 @@ public sealed partial class SandboxSystem : EntitySystem
             Transform(uid).GridUid != server.Comp.ConnectedGrid || !_power.IsPowered(uid))
             return false;
         var next = gun.NextFire > control.NextFire ? gun.NextFire : control.NextFire;
-        tube = new SandboxTube(GetNetEntity(uid), _guns.SandboxLoad(uid),
+        if (next > _timing.CurTime && next < planner.NextUpdate)
+            planner.NextUpdate = next;
+        var (first, second) = _guns.SandboxLoad(uid);
+        tube = new SandboxTube(GetNetEntity(uid), first, second,
             Math.Max(0, (int)Math.Ceiling((next - _timing.CurTime).TotalSeconds)));
         return true;
     }
@@ -129,7 +152,10 @@ public sealed partial class SandboxSystem : EntitySystem
         var planners = EntityQueryEnumerator<SandboxPlannerComponent>();
         while (planners.MoveNext(out var uid, out var planner))
         {
-            if (_timing.CurTime < planner.NextUpdate || !_ui.IsUiOpen(uid, Key))
+            if (_timing.CurTime < planner.NextUpdate && (_launcherChanges.Count == 0 ||
+                Transform(uid).GridUid is not { } host || !_launcherChanges.Contains(host)))
+                continue;
+            if (!_ui.IsUiOpen(uid, Key))
                 continue;
             planner.NextUpdate = _timing.CurTime + planner.Refresh;
             if (!TryComp<ActivatableUIComponent>(uid, out var ui) || ui.CurrentSingleUser is not { } actor ||
@@ -146,6 +172,7 @@ public sealed partial class SandboxSystem : EntitySystem
             }
             Refresh((uid, planner), grid, actor);
         }
+        _launcherChanges.Clear();
     }
 
     private void Refresh(Entity<SandboxPlannerComponent> console, EntityUid host, EntityUid actor)
@@ -296,8 +323,7 @@ public sealed partial class SandboxSystem : EntitySystem
                 return;
             if (launching)
             {
-                if (!Tube(uid.Value, ent.Comp, server, out var tube) || tube.Cooldown > 0 ||
-                    tube.Round is SandboxRound.Legacy or SandboxRound.Empty || args.Rounds[i] != tube.Round)
+                if (!Tube(uid.Value, ent.Comp, server, out var tube) || !tube.CanLaunch(args.Rounds[i]))
                     return;
             }
             else if (!Controlled(ent, host, uid.Value, out _))

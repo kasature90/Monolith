@@ -28,10 +28,10 @@ sandbox-destroy = Self-destruct
 sandbox-destroy-confirm = Detonate now?
 sandbox-ring = Rings: {$range}m
 sandbox-position = {$x}, {$y} | {$range}m
-sandbox-seconds = {$time}s
-sandbox-tube = {$index} | {$round} {$time}
+sandbox-tube-cooldown = {$index} | {$time}s
+sandbox-tube-pair = 2x {$round}
 sandbox-round-Empty = EMPTY
-sandbox-round-Legacy = 8K30 (GCS)
+sandbox-round-Legacy = 8K30
 sandbox-round-BVK = BVK
 sandbox-round-BVCM = BVCM
 sandbox-round-Atlant = ATLANT
@@ -57,6 +57,7 @@ sandbox-cursor-tooltip = { sandbox-cost }
     No radar lock needed.
 sandbox-tube-Empty = Load a BVK, BVCM or ATLANT to use this launcher.
 sandbox-tube-Legacy = Fire and steer the 8K30 from the gunnery console.
+    It fires the 8K30 first in a mixed load.
 sandbox-tube-BVK = Conventional warhead. Takes more hits than a BVCM but has no flares.
 sandbox-tube-BVCM = Flares: +{$cost} CPU per missile.
     Same warhead as the BVK. Fires flares in pairs, but one hit can take it out.

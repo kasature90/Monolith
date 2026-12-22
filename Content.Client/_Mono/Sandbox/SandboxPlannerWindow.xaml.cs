@@ -17,8 +17,8 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
     private IGameTiming _timing = IoCManager.Resolve<IGameTiming>();
     private TimeSpan _nextAim;
     private SandboxMode _mode;
-    private HashSet<NetEntity> _tubes = new();
-    private Dictionary<NetEntity, Button> _tubeRows = new();
+    private Dictionary<NetEntity, SandboxRound> _tubes = new();
+    private List<TubeRow> _tubeRows = new();
     private Dictionary<NetEntity, Button> _trackRows = new();
     private Dictionary<NetEntity, Button> _missileRows = new();
     private int _flight;
@@ -138,7 +138,7 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         if (Scope.State is not { } state || _pending != null)
             return;
         var launch = order == SandboxOrder.Launch;
-        var selection = (launch ? _tubes : Scope.Selection).ToArray();
+        var selection = launch ? _tubes.Keys.ToArray() : Scope.Selection.ToArray();
         SandboxPlan? plan = null;
         if (launch || order == SandboxOrder.Retask)
         {
@@ -148,7 +148,7 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
             plan = new SandboxPlan(_mode, aim, Scope.Route.ToArray(), _mode == SandboxMode.Cursor ? [] : Scope.Tracks.ToArray(),
                 Loiter.Pressed, _mode == SandboxMode.Active && Link.Pressed, Weave.Pressed, company, company != null && CompanyRule.SelectedId == 2);
         }
-        var rounds = launch ? selection.Select(id => state.Tubes.First(t => t.Id == id).Round).ToArray() : [];
+        var rounds = launch ? selection.Select(id => _tubes[id]).ToArray() : [];
         _pending = state.Revision;
         _timeout = _timing.RealTime + TimeSpan.FromSeconds(2);
         _selectNew = launch || order == SandboxOrder.Retask;
@@ -196,25 +196,33 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
             }
             _pending = null;
         }
-        if (_tubes.RemoveWhere(id => !state.Tubes.Any(t => t.Id == id && Ready(t)) ||
-            old != null && old.Tubes.FirstOrDefault(t => t.Id == id).Round != state.Tubes.FirstOrDefault(t => t.Id == id).Round) > 0)
+        foreach (var (id, round) in _tubes)
+        {
+            if (state.Tubes.Any(t => t.Id == id && t.CanLaunch(round)))
+                continue;
+            _tubes.Remove(id);
             Launch.CancelConfirmation();
+        }
         if (Scope.Selection.RemoveWhere(id => !state.Missiles.Any(m => m.Id == id)) > 0)
             Destroy.CancelConfirmation();
         if (Scope.Selection.Count == 0)
             _flight = 0;
-        Prune(_tubeRows, id => state.Tubes.Any(t => t.Id == id));
+        while (_tubeRows.Count > state.Tubes.Length)
+        {
+            _tubeRows[^1].Orphan();
+            _tubeRows.RemoveAt(_tubeRows.Count - 1);
+        }
         Prune(_trackRows, id => state.Tracks.Any(t => t.Id == id) || Scope.Tracks.Contains(id));
         Prune(_missileRows, id => state.Missiles.Any(t => t.Id == id));
         for (var i = 0; i < state.Tubes.Length; i++)
         {
-            var tube = state.Tubes[i];
-            var button = Row(Tubes, _tubeRows, tube.Id, SelectTube);
-            if (old == null || i >= old.Tubes.Length || old.Tubes[i].Id != tube.Id || old.Tubes[i].Round != tube.Round)
-                button.ToolTip = Loc.GetString($"sandbox-tube-{tube.Round}", ("cost", state.Costs.Defense(tube.Round)));
-            button.Text = Loc.GetString("sandbox-tube", ("index", i + 1), ("round", Loc.GetString($"sandbox-round-{tube.Round}")),
-                ("time", tube.Cooldown > 0 ? Loc.GetString("sandbox-seconds", ("time", tube.Cooldown)) : string.Empty));
-            button.Disabled = !Ready(tube);
+            if (i == _tubeRows.Count)
+            {
+                var row = new TubeRow(SelectTube);
+                _tubeRows.Add(row);
+                Tubes.AddChild(row);
+            }
+            _tubeRows[i].Refresh(i + 1, state.Tubes[i], state.Costs);
         }
         foreach (var track in state.Tracks)
         {
@@ -236,7 +244,52 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         UpdateButtons();
     }
 
-    private static bool Ready(SandboxTube tube) => tube.Round is not (SandboxRound.Empty or SandboxRound.Legacy) && tube.Cooldown == 0;
+    private sealed class TubeRow : BoxContainer
+    {
+        private Label _index = new() { MinWidth = 22, Align = Label.AlignMode.Center, VerticalAlignment = VAlignment.Center };
+        private Button _first = new() { HorizontalExpand = true, ToggleMode = true, StyleClasses = { "ButtonSquare" } };
+        private Button _second = new() { HorizontalExpand = true, ToggleMode = true, StyleClasses = { "ButtonSquare" } };
+        private SandboxTube _tube;
+
+        public TubeRow(Action<NetEntity, SandboxRound> select)
+        {
+            SeparationOverride = 2;
+            AddChild(_index);
+            AddChild(_first);
+            AddChild(_second);
+            _first.OnPressed += _ => select(_tube.Id, _tube.Round);
+            _second.OnPressed += _ => select(_tube.Id, _tube.Other);
+        }
+
+        public void Refresh(int number, SandboxTube tube, SandboxCosts costs)
+        {
+            if (_tube == tube)
+                return;
+            _tube = tube;
+            _index.Text = tube.Cooldown > 0
+                ? Loc.GetString("sandbox-tube-cooldown", ("index", number), ("time", tube.Cooldown))
+                : number.ToString();
+            _second.Visible = tube.Other != SandboxRound.Empty && tube.Other != tube.Round;
+            SetRound(_first, tube.Round, costs, tube.Other != SandboxRound.Empty && tube.Other == tube.Round);
+            if (_second.Visible)
+                SetRound(_second, tube.Other, costs, false);
+        }
+
+        private void SetRound(Button button, SandboxRound round, SandboxCosts costs, bool pair)
+        {
+            var name = Loc.GetString($"sandbox-round-{round}");
+            button.Text = pair ? Loc.GetString("sandbox-tube-pair", ("round", name)) : name;
+            button.ToolTip = Loc.GetString($"sandbox-tube-{round}", ("cost", costs.Defense(round)));
+            button.Disabled = !_tube.CanLaunch(round);
+        }
+
+        public void Select(Dictionary<NetEntity, SandboxRound> selection)
+        {
+            var selected = selection.TryGetValue(_tube.Id, out var round);
+            _first.Pressed = selected && round == _tube.Round;
+            _second.Pressed = selected && round == _tube.Other;
+        }
+    }
 
     private static Button Row(BoxContainer box, Dictionary<NetEntity, Button> rows, NetEntity id, Action<NetEntity> click)
     {
@@ -260,10 +313,12 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         }
     }
 
-    private void SelectTube(NetEntity id)
+    private void SelectTube(NetEntity id, SandboxRound round)
     {
-        if (!_tubes.Remove(id) && _tubes.Count < SandboxPlan.MaxSalvo)
-            _tubes.Add(id);
+        if (_tubes.GetValueOrDefault(id) == round)
+            _tubes.Remove(id);
+        else if (_tubes.Count < SandboxPlan.MaxSalvo || _tubes.ContainsKey(id))
+            _tubes[id] = round;
         Edited();
     }
 
@@ -309,8 +364,8 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
     {
         if (Scope.State is not { } state)
             return;
-        foreach (var (id, button) in _tubeRows)
-            button.Pressed = _tubes.Contains(id);
+        foreach (var row in _tubeRows)
+            row.Select(_tubes);
         foreach (var (id, button) in _trackRows)
             button.Pressed = Scope.Tracks.Contains(id);
         foreach (var (id, button) in _missileRows)
@@ -320,11 +375,8 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         var outOfRange = Scope.Aim is { } aim && Vector2.Distance(aim, state.Origin) > state.Range ||
                          Scope.Route.Any(p => Vector2.Distance(p, state.Origin) > state.Range);
         var launch = PlanLoad(state.Costs, _tubes.Count);
-        foreach (var tube in state.Tubes)
-        {
-            if (_tubes.Contains(tube.Id))
-                launch += state.Costs.Defense(tube.Round);
-        }
+        foreach (var round in _tubes.Values)
+            launch += state.Costs.Defense(round);
         var upload = PlanLoad(state.Costs, Scope.Selection.Count);
         var replaced = 0;
         var offline = false;

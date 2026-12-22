@@ -31,7 +31,11 @@ public sealed record SandboxPlan(SandboxMode Mode, Vector2 Aim, Vector2[] Route,
 }
 
 [Serializable, NetSerializable]
-public record struct SandboxTube(NetEntity Id, SandboxRound Round, int Cooldown);
+public record struct SandboxTube(NetEntity Id, SandboxRound Round, SandboxRound Other, int Cooldown)
+{
+    public bool CanLaunch(SandboxRound round) => Cooldown == 0 &&
+        round is SandboxRound.BVK or SandboxRound.BVCM or SandboxRound.Atlant && (Round == round || Other == round);
+}
 
 [Serializable, NetSerializable]
 public record struct SandboxTrack(NetEntity Id, Vector2 Position, string? Name, bool Locked);

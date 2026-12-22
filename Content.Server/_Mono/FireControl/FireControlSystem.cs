@@ -3,6 +3,7 @@
 
 using Content.Server.Weapons.Ranged.Systems;
 using Content.Shared._Mono.FireControl;
+using Content.Shared._Mono.Sandbox;
 using Content.Shared.Power;
 using Content.Shared.Weapons.Ranged.Components;
 using Robust.Shared.Map;
@@ -210,6 +211,7 @@ public sealed partial class FireControlSystem : EntitySystem
 
         server.Controlled.Clear();
         server.UsedProcessingPower = 0;
+        _sandbox.LaunchersChanged(grid);
 
         var query = EntityQueryEnumerator<FireControllableComponent>();
 
@@ -267,6 +269,8 @@ public sealed partial class FireControlSystem : EntitySystem
             return;
 
         controlComp.Controlled.Remove(controllable);
+        if (controlComp.ConnectedGrid is { } grid && HasComp<SandboxLauncherComponent>(controllable))
+            _sandbox.LaunchersChanged(grid);
         controlComp.UsedProcessingPower -= GetProcessingPowerCost(controllable, component);
         component.ControllingServer = null;
     }
@@ -296,6 +300,8 @@ public sealed partial class FireControlSystem : EntitySystem
         {
             gridServer.ServerComponent.UsedProcessingPower += processingPowerCost;
             component.ControllingServer = gridServer.ServerUid;
+            if (gridServer.ServerComponent.ConnectedGrid is { } grid && HasComp<SandboxLauncherComponent>(controllable))
+                _sandbox.LaunchersChanged(grid);
             return true;
         }
         else

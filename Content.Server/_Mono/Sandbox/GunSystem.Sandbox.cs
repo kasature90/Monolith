@@ -7,12 +7,27 @@ namespace Content.Server.Weapons.Ranged.Systems;
 
 public sealed partial class GunSystem
 {
-    internal SandboxRound SandboxLoad(EntityUid gun)
+    private SandboxRound Payload(EntityUid round) =>
+        TryComp<SandboxPayloadComponent>(round, out var payload) ? payload.Round : SandboxRound.Legacy;
+
+    internal (SandboxRound First, SandboxRound Second) SandboxLoad(EntityUid gun)
     {
         if (!TryComp<BallisticAmmoProviderComponent>(gun, out var ammo) || ammo.Entities.Count == 0)
-            return SandboxRound.Empty;
-        var round = ammo.Entities[ammo.FireInLoadOrder ? 0 : ammo.Entities.Count - 1];
-        return TryComp<SandboxPayloadComponent>(round, out var payload) ? payload.Round : SandboxRound.Legacy;
+            return default;
+        var rounds = ammo.Entities;
+        var first = Payload(rounds[ammo.FireInLoadOrder ? 0 : rounds.Count - 1]);
+        var second = rounds.Count < 2 ? SandboxRound.Empty : Payload(rounds[ammo.FireInLoadOrder ? 1 : rounds.Count - 2]);
+        return (first, second);
+    }
+
+    internal void SelectSandboxRound(EntityUid gun, SandboxRound round)
+    {
+        if (!TryComp<BallisticAmmoProviderComponent>(gun, out var ammo) || ammo.Entities.Count != 2)
+            return;
+        var rounds = ammo.Entities;
+        var next = ammo.FireInLoadOrder ? 0 : 1;
+        if (Payload(rounds[next]) != round && Payload(rounds[1 - next]) == round)
+            (rounds[0], rounds[1]) = (rounds[1], rounds[0]);
     }
 
     internal bool ShootSandbox(EntityUid uid, GunComponent gun, EntityCoordinates point)

@@ -117,6 +117,8 @@ public sealed partial class SandboxSystem
                     return center + (radial + tangent * 0.5f) * (missile.OrbitRadius + missile.Slot * missile.Spacing);
                 }
             }
+            if (missile.Assigned is { } assigned && missile.Target == null && !flight.Excluded.Contains(assigned))
+                aim = missile.LastPoint;
             if (missile.Mode != SandboxMode.Cursor && missile.Target != null)
             {
                 var elapsed = (float)(_timing.CurTime - missile.LastSeen).TotalSeconds;

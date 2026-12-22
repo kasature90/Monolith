@@ -22,7 +22,46 @@ public enum SandboxPhase : byte { Cruise, Route, Orbit, Terminal, Hold, Inertial
 public enum SandboxRound : byte { Empty, Legacy, BVK, BVCM, Atlant }
 
 [Serializable, NetSerializable]
-public sealed record SandboxPlan(SandboxMode Mode, Vector2 Aim, Vector2[] Route, NetEntity[] Tracks,
+public record struct SandboxTarget(NetEntity Id, int Min, int Max)
+{
+    public static bool TryAllocate(SandboxTarget[] tracks, int missiles, int unavailable, int[] counts)
+    {
+        const int coverageBonus = SandboxPlan.MaxSalvo * SandboxPlan.MaxSalvo + 1;
+        var width = missiles + 1;
+        var scores = new int[width];
+        var choices = new int[width * tracks.Length];
+        scores[0] = 1;
+        for (var i = tracks.Length - 1; i >= 0; i--)
+        {
+            if ((unavailable & (1 << i)) != 0)
+                continue;
+            var track = tracks[i];
+            for (var total = missiles; total >= track.Min; total--)
+            {
+                for (var size = track.Min; size <= Math.Min(track.Max, total); size++)
+                {
+                    var previous = scores[total - size];
+                    var score = previous + coverageBonus - size * size;
+                    if (previous == 0 || score < scores[total])
+                        continue;
+                    scores[total] = score;
+                    choices[i * width + total] = size;
+                }
+            }
+        }
+        if (scores[missiles] == 0)
+            return false;
+        for (var i = 0; i < tracks.Length; i++)
+        {
+            counts[i] = choices[i * width + missiles];
+            missiles -= counts[i];
+        }
+        return true;
+    }
+}
+
+[Serializable, NetSerializable]
+public sealed record SandboxPlan(SandboxMode Mode, Vector2 Aim, Vector2[] Route, SandboxTarget[] Tracks,
     bool Loiter, bool Link, bool Weave, string? Company, bool ExcludeCompany)
 {
     public const int MaxPoints = 12;

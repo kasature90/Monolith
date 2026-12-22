@@ -37,6 +37,12 @@ sandbox-round-BVCM = BVCM
 sandbox-round-Atlant = ATLANT
 sandbox-locked = LOCK | {$name}
 sandbox-track = {$name} | {$range}m
+sandbox-assigned = {$count}x {$track}
+sandbox-min = Min {$count}
+sandbox-max = Max {$count}
+sandbox-min-tooltip = Skip this track if there aren't enough missiles for it.
+    Set Min to 2 to send at least a pair.
+sandbox-max-tooltip = The most missiles this salvo can send to this track.
 sandbox-flight = {$number} | {$round} | {$phase} | {$time}s
 sandbox-telemetry = {$mode} {$target} | Decoys: {$decoys} | CPU: {$cost}
 sandbox-processing = GUIDANCE CPU  {$used}/{$max}
@@ -81,8 +87,9 @@ sandbox-position-tooltip = Cursor coordinates and distance from your ship.
 sandbox-mark-tooltip = Sets the destination after the last waypoint.
     With no track selected, active seekers search near this point.
 sandbox-tracks-tooltip = { sandbox-cost }
-    Limits the flight to the selected tracks.
-    The last track you pick also sets the aim point.
+    Spreads the salvo across as many selected tracks as possible.
+    Ties go to the tracks you picked first. The last sets the aim point.
+    Counts preview the launch, or the upload if no launcher is selected.
 sandbox-any-tooltip = Clears the track list. Company filters still apply.
 sandbox-iff-cost = { sandbox-cost }
     Your ship or the missile has to identify the company first.
@@ -121,3 +128,6 @@ sandbox-no-tubes = No powered Sandbox launchers connected.
 sandbox-lost = Track lost. Clear it or wait for contact.
 sandbox-no-lock = Lock the target at the gunnery console.
 sandbox-outside = Part of the flight plan is out of range.
+sandbox-launch-limits = Salvo size is outside the track limits.
+sandbox-upload-limits = Flight size is outside the track limits.
+sandbox-no-assignment = No valid split. Check track limits, locks and company filters.

@@ -16,7 +16,7 @@ public sealed class SandboxScope : Control
     private string[] _points = new string[SandboxPlan.MaxPoints];
     public Vector2? Aim;
     public List<Vector2> Route = new();
-    public HashSet<NetEntity> Tracks = new();
+    public List<NetEntity> Tracks = new();
     public HashSet<NetEntity> Selection = new();
     public event Action<Vector2>? Pick;
     public event Action<Vector2>? Hover;

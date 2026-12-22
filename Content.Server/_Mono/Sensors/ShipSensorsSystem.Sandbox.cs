@@ -78,7 +78,8 @@ public sealed partial class ShipSensorsSystem
                 flight.Contacts.Clear();
                 flight.Excluded.Clear();
                 flight.Targets.Clear();
-                Array.Clear(flight.Counts);
+                if (flight.Plan.Tracks.Length == 0)
+                    Array.Clear(flight.Counts);
             }
             missile.Tracking = false;
             if (flight.Map != transform.MapID || missile.Mode == SandboxMode.Cursor ||
@@ -128,7 +129,14 @@ public sealed partial class ShipSensorsSystem
                 !TryComp<MapGridComponent>(grid, out var shape) || HasComp<FTLComponent>(grid))
                 continue;
             var net = GetNetEntity(grid);
-            var allowed = flight.Plan.Tracks.Length == 0 || Array.IndexOf(flight.Plan.Tracks, net) >= 0;
+            var allowed = flight.Plan.Tracks.Length == 0;
+            for (var i = 0; i < flight.Plan.Tracks.Length; i++)
+            {
+                if (flight.Plan.Tracks[i].Id != net)
+                    continue;
+                allowed = flight.Counts[i] > 0;
+                break;
+            }
             var center = _gridWorldPos[grid] + _gridWorldRot[grid].RotateVec(shape.LocalAABB.Center);
             var score = Vector2.DistanceSquared(flight.Aim, center);
             var candidate = allowed && (flight.Plan.Tracks.Length != 0 || missile.Mode != SandboxMode.Active ||
@@ -235,6 +243,8 @@ public sealed partial class ShipSensorsSystem
                 var index = -1;
                 for (var i = 0; i < flight.Targets.Count; i++)
                 {
+                    if (flight.Plan.Tracks.Length != 0 && missile.Assigned != flight.Targets[i])
+                        continue;
                     if (missile.Mode == SandboxMode.Passive && !_emissionsCache.ContainsKey(flight.Targets[i]))
                         continue;
                     if (index < 0 || flight.Counts[i] < flight.Counts[index] ||
@@ -248,8 +258,13 @@ public sealed partial class ShipSensorsSystem
                 }
                 var target = flight.Targets[index];
                 var contact = flight.Contacts[target];
-                var rank = flight.Counts[index]++;
-                var count = (flight.Members.Count + flight.Targets.Count - 1) / flight.Targets.Count;
+                var rank = missile.Rank;
+                var count = missile.GroupSize;
+                if (flight.Plan.Tracks.Length == 0)
+                {
+                    rank = flight.Counts[index]++;
+                    count = (flight.Members.Count + flight.Targets.Count - 1) / flight.Targets.Count;
+                }
                 missile.Target = target;
                 missile.LastPoint = contact.Position;
                 missile.LastVelocity = contact.Velocity;

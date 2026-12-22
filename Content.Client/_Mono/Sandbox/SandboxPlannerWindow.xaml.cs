@@ -20,7 +20,14 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
     private SandboxMode _mode;
     private Dictionary<NetEntity, SandboxRound> _tubes = new();
     private List<TubeRow> _tubeRows = new();
-    private Dictionary<NetEntity, Button> _trackRows = new();
+    private Dictionary<NetEntity, TrackRow> _trackRows = new();
+    private SandboxTarget[] _targets = [];
+    private int[] _counts = new int[SandboxPlan.MaxTracks];
+    private int _launchCount = -1;
+    private int _uploadCount = -1;
+    private int _unavailable;
+    private bool _launchFits;
+    private bool _uploadFits;
     private Dictionary<NetEntity, Button> _missileRows = new();
     private int _flight;
     private int? _pending;
@@ -116,6 +123,7 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
 
     private void Edited()
     {
+        _launchCount = _uploadCount = -1;
         Launch.CancelConfirmation();
         Destroy.CancelConfirmation();
         UpdateButtons();
@@ -146,7 +154,7 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
             if (Scope.Aim is not { } aim)
                 return;
             var company = Filter.Visible && Company.Visible ? Company.SelectedMetadata as string : null;
-            plan = new SandboxPlan(_mode, aim, Scope.Route.ToArray(), _mode == SandboxMode.Cursor ? [] : Scope.Tracks.ToArray(),
+            plan = new SandboxPlan(_mode, aim, Scope.Route.ToArray(), _targets,
                 Loiter.Pressed, _mode == SandboxMode.Active && Link.Pressed, Weave.Pressed, company, company != null && CompanyRule.SelectedId == 2);
         }
         var rounds = launch ? selection.Select(id => _tubes[id]).ToArray() : [];
@@ -227,9 +235,16 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         }
         foreach (var track in state.Tracks)
         {
-            var row = Row(Tracks, _trackRows, track.Id, SelectTrack);
-            row.ToolTip = TrackHeader.ToolTip;
-            row.Text = Loc.GetString(track.Locked ? "sandbox-locked" : "sandbox-track", ("name", track.Name ?? track.Id.ToString()),
+            if (!_trackRows.TryGetValue(track.Id, out var row))
+            {
+                var id = track.Id;
+                row = new TrackRow();
+                row.Button.ToolTip = TrackHeader.ToolTip;
+                row.Button.OnPressed += _ => SelectTrack(id);
+                _trackRows.Add(id, row);
+                Tracks.AddChild(row);
+            }
+            row.Caption = Loc.GetString(track.Locked ? "sandbox-locked" : "sandbox-track", ("name", track.Name ?? track.Id.ToString()),
                 ("range", (int)Vector2.Distance(track.Position, state.Origin)));
         }
         foreach (var missile in state.Missiles)
@@ -326,6 +341,64 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         }
     }
 
+    private sealed class TrackRow : BoxContainer
+    {
+        public ScreenButton Button = new();
+        public string Caption = string.Empty;
+        private BoxContainer? _limits;
+        private OptionButton? _min;
+        private OptionButton? _max;
+
+        public TrackRow()
+        {
+            Orientation = LayoutOrientation.Vertical;
+            SeparationOverride = 1;
+            AddChild(Button);
+        }
+
+        public void Select(bool selected, Action edited)
+        {
+            Button.Pressed = selected;
+            if (selected && _limits == null)
+            {
+                _limits = new BoxContainer { SeparationOverride = 2 };
+                _min = Limit("sandbox-min", 1);
+                _max = Limit("sandbox-max", SandboxPlan.MaxSalvo);
+                _limits.AddChild(_min);
+                _limits.AddChild(_max);
+                AddChild(_limits);
+                _min.OnItemSelected += args =>
+                {
+                    _min.SelectId(args.Id);
+                    if (_max.SelectedId < args.Id)
+                        _max.SelectId(args.Id);
+                    edited();
+                };
+                _max.OnItemSelected += args =>
+                {
+                    _max.SelectId(args.Id);
+                    if (_min.SelectedId > args.Id)
+                        _min.SelectId(args.Id);
+                    edited();
+                };
+            }
+            if (_limits != null)
+                _limits.Visible = selected;
+            Button.Text = Caption;
+        }
+
+        private static OptionButton Limit(string key, int value)
+        {
+            var option = new OptionButton { HorizontalExpand = true, ToolTip = Loc.GetString($"{key}-tooltip") };
+            for (var i = 1; i <= SandboxPlan.MaxSalvo; i++)
+                option.AddItem(Loc.GetString(key, ("count", i)), i);
+            option.SelectId(value);
+            return option;
+        }
+
+        public SandboxTarget Target(NetEntity id) => new(id, _min!.SelectedId, _max!.SelectedId);
+    }
+
     private static Button Row(BoxContainer box, Dictionary<NetEntity, Button> rows, NetEntity id, Action<NetEntity> click)
     {
         if (rows.TryGetValue(id, out var button))
@@ -337,7 +410,7 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         return button;
     }
 
-    private static void Prune(Dictionary<NetEntity, Button> rows, Func<NetEntity, bool> exists)
+    private static void Prune<T>(Dictionary<NetEntity, T> rows, Func<NetEntity, bool> exists) where T : Robust.Client.UserInterface.Control
     {
         foreach (var (id, row) in rows)
         {
@@ -395,14 +468,45 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         _mode == SandboxMode.Active && Link.Pressed, Weave.Pressed, Loiter.Pressed, Scope.Route.Count > 0,
         _mode != SandboxMode.Cursor && Scope.Tracks.Count > 0, Filter.Visible && Company.Visible, count);
 
+    private void UpdateTargets(SandboxState state)
+    {
+        var count = _mode == SandboxMode.Cursor ? 0 : Scope.Tracks.Count;
+        var unavailable = 0;
+        if (_targets.Length != count)
+            _targets = new SandboxTarget[count];
+        for (var i = 0; i < count; i++)
+        {
+            var id = Scope.Tracks[i];
+            _targets[i] = _trackRows[id].Target(id);
+            if (_mode == SandboxMode.SemiActive && !state.Tracks.Any(t => t.Id == id && t.Locked))
+                unavailable |= 1 << i;
+        }
+        if (_launchCount != _tubes.Count || _uploadCount != Scope.Selection.Count || _unavailable != unavailable)
+        {
+            _launchCount = _tubes.Count;
+            _uploadCount = Scope.Selection.Count;
+            _unavailable = unavailable;
+            _uploadFits = count == 0 || _uploadCount == 0 || SandboxTarget.TryAllocate(_targets, _uploadCount, unavailable, _counts);
+            _launchFits = count == 0 || _launchCount == 0 || SandboxTarget.TryAllocate(_targets, _launchCount, unavailable, _counts);
+        }
+        if (_launchCount > 0 ? !_launchFits : !_uploadFits || _uploadCount == 0)
+            return;
+        for (var i = 0; i < count; i++)
+        {
+            var row = _trackRows[_targets[i].Id];
+            row.Button.Text = Loc.GetString("sandbox-assigned", ("count", _counts[i]), ("track", row.Caption));
+        }
+    }
+
     private void UpdateButtons()
     {
         if (Scope.State is not { } state)
             return;
         foreach (var row in _tubeRows)
             row.Select(_tubes);
-        foreach (var (id, button) in _trackRows)
-            button.Pressed = Scope.Tracks.Contains(id);
+        foreach (var (id, row) in _trackRows)
+            row.Select(Scope.Tracks.Contains(id), Edited);
+        UpdateTargets(state);
         foreach (var (id, button) in _missileRows)
             button.Pressed = Scope.Selection.Contains(id);
         var lost = _mode != SandboxMode.Cursor && Scope.Tracks.Any(id => !state.Tracks.Any(t => t.Id == id));
@@ -435,15 +539,16 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         var problem = !state.Online ? "sandbox-offline" : state.Tubes.Length == 0 ? "sandbox-no-tubes" :
             state.Capacity == 0 ? "sandbox-no-servers" : state.Load > state.Capacity ? "sandbox-overload" :
             launchOver || uploadOver ? "sandbox-insufficient" : lost ? "sandbox-lost" :
-            unlocked ? "sandbox-no-lock" : outOfRange ? "sandbox-outside" : null;
+            unlocked ? "sandbox-no-lock" : outOfRange ? "sandbox-outside" :
+            !_launchFits ? "sandbox-launch-limits" : !_uploadFits ? "sandbox-upload-limits" : null;
         Problem.Visible = problem != null;
         Problem.Text = problem == null ? string.Empty : Loc.GetString(problem);
         var invalid = lost || unlocked || outOfRange || Scope.Aim == null || _pending != null;
-        var blocked = !state.Online || _tubes.Count == 0 || invalid || launchOver;
+        var blocked = !state.Online || _tubes.Count == 0 || invalid || launchOver || !_launchFits;
         if (!Launch.IsConfirming || blocked)
             Launch.Disabled = blocked;
         var none = Scope.Selection.Count == 0 || _pending != null;
-        Retask.Disabled = none || invalid || uploadOver;
+        Retask.Disabled = none || invalid || uploadOver || !_uploadFits;
         Hold.Disabled = none || !state.Missiles.Any(x => Scope.Selection.Contains(x.Id) && x.Phase != SandboxPhase.Hold);
         Resume.Disabled = none || offline || !state.Missiles.Any(x => Scope.Selection.Contains(x.Id) && x.Phase == SandboxPhase.Hold);
         if (!Destroy.IsConfirming || none)

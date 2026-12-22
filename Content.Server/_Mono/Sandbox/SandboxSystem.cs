@@ -17,6 +17,7 @@ using Content.Shared.Access.Systems;
 using Content.Shared.ActionBlocker;
 using Content.Shared.Database;
 using Content.Shared.Interaction;
+using Content.Shared.Popups;
 using Content.Shared.UserInterface;
 using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Events;
@@ -47,6 +48,7 @@ public sealed partial class SandboxSystem : EntitySystem
     [Dependency] private AccessReaderSystem _access = default!;
     [Dependency] private TriggerSystem _trigger = default!;
 
+    [Dependency] private SharedPopupSystem _popup = default!;
     private const SandboxUiKey Key = SandboxUiKey.Key;
     private HashSet<EntityUid> _launcherChanges = new();
     private (EntityUid Launcher, SandboxRound Round, SandboxFlight Flight)? _launch;
@@ -263,10 +265,17 @@ public sealed partial class SandboxSystem : EntitySystem
         if (!TryComp<GridSensorsComponent>(host, out var sensors))
             return false;
         var locked = false;
-        foreach (var track in plan.Tracks)
+        for (var i = 0; i < plan.Tracks.Length; i++)
         {
-            if (!Visible(host, track, sensors, out var grid) || !InRange(origin, sensors.Contacts[track].WorldPosition, range))
+            var track = plan.Tracks[i];
+            if (plan.Mode == SandboxMode.Cursor || track.Min < 1 || track.Max > SandboxPlan.MaxSalvo || track.Min > track.Max ||
+                !Visible(host, track.Id, sensors, out var grid) || !InRange(origin, sensors.Contacts[track.Id].WorldPosition, range))
                 return false;
+            for (var j = 0; j < i; j++)
+            {
+                if (plan.Tracks[j].Id == track.Id)
+                    return false;
+            }
             if (plan.Mode == SandboxMode.SemiActive && _sensors.HasSandboxLock(host, grid))
                 locked = true;
         }
@@ -340,6 +349,11 @@ public sealed partial class SandboxSystem : EntitySystem
             }
             flight = new SandboxFlight(ent.Owner, host, Transform(host).MapID, ++ent.Comp.NextFlight, args.Plan!,
                 cost, ent.Comp.Costs, ent.Comp.Refresh);
+            if (!Allocate(flight, selection.Count))
+            {
+                _popup.PopupEntity(Loc.GetString("sandbox-no-assignment"), ent, args.Actor);
+                return;
+            }
         }
         if (args.Order is SandboxOrder.Resume or SandboxOrder.Attack)
         {
@@ -390,6 +404,16 @@ public sealed partial class SandboxSystem : EntitySystem
                     break;
             }
         }
+        if (flight is { Members.Count: > 0, Plan.Tracks.Length: > 0 })
+        {
+            if (flight.Members.Count == selection.Count || Allocate(flight, flight.Members.Count))
+                AssignTargets(flight);
+            else
+            {
+                foreach (var uid in flight.Members)
+                    Hold(uid, Comp<SandboxMissileComponent>(uid), true);
+            }
+        }
         _log.Add(LogType.ShipgunFired, LogImpact.High,
             $"{ToPrettyString(args.Actor):user} ordered Sandbox {args.Order} on {ToPrettyString(host):entity}, {selection.Count} selected, {flight?.Members.Count ?? 0} assigned");
     }
@@ -419,6 +443,7 @@ public sealed partial class SandboxSystem : EntitySystem
         flight.Load += missile.Load;
         missile.Slot = flight.Members.Count;
         flight.Members.Add(uid);
+        missile.Assigned = null;
         missile.Target = null;
         missile.Mode = flight.Plan.Mode;
         missile.Waypoint = 0;
@@ -428,20 +453,48 @@ public sealed partial class SandboxSystem : EntitySystem
         missile.Tracking = false;
         missile.Spread = 0;
         _seeking.SetSeekerTarget((uid, Comp<TargetSeekingComponent>(uid)), null);
-        foreach (var net in flight.Plan.Tracks)
+    }
+
+    private bool Allocate(SandboxFlight flight, int count)
+    {
+        var tracks = flight.Plan.Tracks;
+        if (tracks.Length == 0)
+            return true;
+        var unavailable = 0;
+        for (var i = 0; i < tracks.Length; i++)
         {
-            if (flight.Plan.Mode == SandboxMode.Cursor || !TryGetEntity(net, out var target) ||
-                !TryComp<GridSensorsComponent>(flight.Host, out var sensors) || !sensors.Contacts.TryGetValue(net, out var contact) ||
-                !_sensors.MatchesSandboxCompany(flight, target.Value, false) ||
-                flight.Plan.Mode == SandboxMode.SemiActive && !_sensors.HasSandboxLock(flight.Host, target.Value) ||
-                flight.Plan.Mode == SandboxMode.Passive && (contact.Flags & SensorContactFlags.PassiveRadar) == 0)
+            if (!TryGetEntity(tracks[i].Id, out var target) || !_sensors.MatchesSandboxCompany(flight, target.Value, false) ||
+                flight.Plan.Mode == SandboxMode.SemiActive && !_sensors.HasSandboxLock(flight.Host, target.Value))
+                unavailable |= 1 << i;
+        }
+        return SandboxTarget.TryAllocate(tracks, count, unavailable, flight.Counts);
+    }
+
+    private void AssignTargets(SandboxFlight flight)
+    {
+        var sensors = Comp<GridSensorsComponent>(flight.Host);
+        var slot = 0;
+        for (var i = 0; i < flight.Plan.Tracks.Length; i++)
+        {
+            var net = flight.Plan.Tracks[i].Id;
+            if (flight.Counts[i] == 0)
                 continue;
-            missile.Target = target.Value;
-            missile.LastPoint = contact.WorldPosition;
-            missile.LastSeen = contact.LastSeen;
-            missile.LastVelocity = TryComp<Robust.Shared.Physics.Components.PhysicsComponent>(target, out var body)
+            var target = GetEntity(net);
+            var contact = sensors.Contacts[net];
+            var velocity = TryComp<Robust.Shared.Physics.Components.PhysicsComponent>(target, out var body)
                 ? body.LinearVelocity : Vector2.Zero;
-            break;
+            for (var rank = 0; rank < flight.Counts[i]; rank++)
+            {
+                var missile = Comp<SandboxMissileComponent>(flight.Members[slot++]);
+                missile.Assigned = target;
+                missile.Rank = rank;
+                missile.GroupSize = flight.Counts[i];
+                if (missile.Mode != SandboxMode.Passive || (contact.Flags & SensorContactFlags.PassiveRadar) != 0)
+                    missile.Target = target;
+                missile.LastPoint = contact.WorldPosition;
+                missile.LastSeen = contact.LastSeen;
+                missile.LastVelocity = velocity;
+            }
         }
     }
 }

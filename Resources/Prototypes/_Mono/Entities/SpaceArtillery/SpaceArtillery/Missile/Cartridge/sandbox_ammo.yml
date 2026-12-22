@@ -66,18 +66,43 @@
     follow: true
 
 - type: entity
-  id: SandboxHEMissile
-  name: SS-N-40 8K30 cruise missile (HE-SACLOS)
-  description: A high-velocity long-range cruise missile. Hard to shoot-down, hard to survive, and requires constant guidance from the gunnery console.
+  abstract: true
   parent: BaseGrenade
+  id: BaseSandboxCartridge
   components:
-  - type: Tag
-    tags:
-    - SandboxCruiseMissiles
   - type: Item
     size: Huge
   - type: SandboxLoad
     delay: 8
+  - type: CollisionWake
+    enabled: false
+  - type: Fixtures
+    fixtures:
+      fix1:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-0.25,-0.25,0.25,0.25"
+        density: 2
+        mask: [ItemMask]
+        restitution: 0.3
+        friction: 0.2
+      ordnance:
+        shape:
+          !type:PhysShapeAabb
+          bounds: "-1.4,-0.2,1.4,0.2"
+        density: 2
+        layer: [SandboxOrdnance]
+        mask: [SandboxOrdnance]
+
+- type: entity
+  id: SandboxHEMissile
+  name: SS-N-40 8K30 cruise missile (HE-SACLOS)
+  description: A high-velocity long-range cruise missile. Hard to shoot-down, hard to survive, and requires constant guidance from the gunnery console.
+  parent: BaseSandboxCartridge
+  components:
+  - type: Tag
+    tags:
+    - SandboxCruiseMissiles
   - type: CartridgeAmmo
     proto: ShipMissileSandboxHE
     deleteOnSpawn: true
@@ -205,16 +230,12 @@
   id: SandboxNuclearMissile
   name: SS-N-40 'Atlant' nuclear cruise missile
   description: A high-velocity cruise missile equipped with multi-kiloton nuclear warhead, capable of disabling any ship in a single blow. Almost unstoppable, and looks identical to a normal 8K30 on radar. This is a weapon of mass destruction, the destroyer of worlds. Hopefully you don't need to use it.
-  parent: BaseGrenade
+  parent: BaseSandboxCartridge
   components:
   - type: Tag
     tags:
     - SandboxCruiseMissiles
     - SandboxAtlant
-  - type: Item
-    size: Huge
-  - type: SandboxLoad
-    delay: 8
   - type: SandboxPayload
     round: Atlant
   - type: CartridgeAmmo

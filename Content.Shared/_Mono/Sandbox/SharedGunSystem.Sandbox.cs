@@ -6,7 +6,7 @@ namespace Content.Shared.Weapons.Ranged.Systems;
 
 public abstract partial class SharedGunSystem
 {
-    public bool StartSandboxLoad(EntityUid user, EntityUid target, EntityUid used)
+    internal bool StartSandboxLoad(EntityUid user, EntityUid target, EntityUid used)
     {
         if (!TryComp<SandboxLoadComponent>(used, out var round))
             return false;
@@ -23,7 +23,7 @@ public abstract partial class SharedGunSystem
         return true;
     }
 
-    public bool CanFinishSandboxLoad(EntityUid target, SandboxLoadEvent args)
+    private bool CanFinishSandboxLoad(EntityUid target, SandboxLoadEvent args)
     {
         return !args.Cancelled && !args.Handled && args.Target == target && args.Used is { } used &&
                HasComp<SandboxLoadComponent>(used) && _hands.GetActiveItem(args.User) == used &&

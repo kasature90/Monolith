@@ -28,7 +28,7 @@
           False: { state: rack }
   - type: AmbientOnPowered
   - type: AmbientSound
-    volume: -9
+    volume: -6
     range: 5
     sound:
       path: /Audio/Ambience/Objects/server_fans.ogg

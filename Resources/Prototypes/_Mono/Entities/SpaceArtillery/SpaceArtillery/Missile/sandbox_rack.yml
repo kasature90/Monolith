@@ -2,7 +2,7 @@
   parent: BaseStructure
   id: SandboxMissileRack
   name: SS-N-40 missile rack
-  description: A two-tier stowage rack for the SS-N-40 series. Each rack holds a full reload for a twin-tube Sandbox launcher.
+  description: A stowage rack for SS-N-40 missiles, capable of holding 2 Sandbox missiles.
   components:
   - type: Anchorable
   - type: Rotatable
@@ -25,37 +25,22 @@
     layers:
     - state: rack
     - map: [upper]
-      sprite: _Mono/Objects/Weapons/Guns/Ammunition/Explosives/sandbox.rsi
       state: 8k30
-      offset: 0.15625, 0.3125
+      offset: 0, 0.1875
       visible: false
     - map: [lower]
-      sprite: _Mono/Objects/Weapons/Guns/Ammunition/Explosives/sandbox.rsi
       state: 8k30
-      offset: 0.15625, -0.03125
+      offset: 0, -0.1875
       visible: false
   - type: ContainerContainer
     containers:
       lower: !type:ContainerSlot
       upper: !type:ContainerSlot
-  - type: ItemSlots
-    slots:
-      lower:
-        whitelist:
-          tags: [SandboxCruiseMissiles]
-        swap: false
-        ejectOnInteract: true
-        ejectOnBreak: true
-        insertSound: /Audio/Items/toolbox_drop.ogg
-        ejectSound: /Audio/Items/ratchet.ogg
-      upper:
-        whitelist:
-          tags: [SandboxCruiseMissiles]
-        swap: false
-        ejectOnInteract: true
-        ejectOnBreak: true
-        insertSound: /Audio/Items/toolbox_drop.ogg
-        ejectSound: /Audio/Items/ratchet.ogg
+  - type: SandboxRack
+    slots: [lower, upper]
+    delay: 1
+    insertSound: /Audio/_Mono/Items/metal_close.ogg
+    ejectSound: /Audio/_Mono/Items/metal_clack.ogg
   - type: Appearance
   - type: ESItemMapper
     mappings:

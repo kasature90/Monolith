@@ -49,9 +49,6 @@
         type: WiresBoundUserInterface
   - type: Computer
     board: SandboxPlannerCircuitboard
-  - type: ShipRepairable
-    repairTime: 7
-    repairCost: 25
 
 - type: entity
   parent: BaseComputerCircuitboard
@@ -62,13 +59,3 @@
     state: cpu_command
   - type: ComputerBoard
     prototype: ComputerSandboxPlanner
-
-- type: latheRecipe
-  parent: BaseGoldCircuitboardRecipe
-  id: SandboxPlannerCircuitboard
-  result: SandboxPlannerCircuitboard
-  materials:
-    Gold: 500
-    Iridite: 500
-    Glass: 500
-    Copper: 500

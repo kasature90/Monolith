@@ -3,8 +3,6 @@
   recipes:
 #  - ShieldControlComputerCircuitboard
   - GunneryControlComputerCircuitboard
-  - SandboxPlannerCircuitboard
-  - SandboxServerCircuitboard
 #  - MachineShieldMS225Circuitboard
   - MachineDriveCTLA25Circuitboard
   - MachineDriveCTLA25sCircuitboard

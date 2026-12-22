@@ -17,7 +17,7 @@
     - map: ["computerLayerKeyboard"]
       state: gunnery_keyboard
     - map: ["computerLayerScreen"]
-      state: gunnery_screen
+      state: sandbox_screen
     - map: ["computerLayerKeys"]
       state: gunnery_keys
     - map: ["enum.WiresVisualLayers.MaintenancePanel"]

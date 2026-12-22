@@ -49,6 +49,9 @@
         type: WiresBoundUserInterface
   - type: Computer
     board: SandboxPlannerCircuitboard
+  - type: ShipRepairable
+    repairTime: 7
+    repairCost: 25
 
 - type: entity
   parent: BaseComputerCircuitboard

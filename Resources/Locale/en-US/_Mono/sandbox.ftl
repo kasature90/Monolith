@@ -44,7 +44,9 @@ sandbox-min-tooltip = Skip this track if there aren't enough missiles for it.
     Set Min to 2 to send at least a pair.
 sandbox-max-tooltip = The most missiles this salvo can send to this track.
 sandbox-flight = {$number} | {$round} | {$phase} | {$time}s
-sandbox-telemetry = {$mode} {$target} | Decoys: {$decoys} | CPU: {$cost}
+sandbox-flight-flare = {$number} {$round} | {$phase} + Flare | {$time}s
+sandbox-scope-flare = {$number} FLARE
+sandbox-telemetry = {$mode} {$target} | Flares left: {$decoys} | CPU: {$cost}
 sandbox-processing = GUIDANCE CPU  {$used}/{$max}
 sandbox-launch-load = Launch: +{$cost}
 sandbox-upload-load = Upload: {$old} to {$cost}
@@ -103,8 +105,8 @@ sandbox-group-tooltip = Selects the whole flight when you pick a missile.
 sandbox-retask-tooltip = Replaces the selected missiles' orders with the plan on screen.
     They form a new flight and start at the first waypoint.
     Stopped missiles stay put until you press Resume or Attack.
-sandbox-hold-tooltip = Stops the selected missiles and pauses their flight timers.
-    They still use CPU.
+sandbox-hold-tooltip = Shuts down the engines and pauses the flight timers. Still uses CPU.
+    Missiles on their terminal run won't stop, even in a group.
 sandbox-resume-tooltip = Continues the uploaded plan from where each missile stopped.
 sandbox-attack-tooltip = Skips the remaining waypoints and ends loitering.
     Stopped missiles also join the attack.
@@ -121,6 +123,7 @@ sandbox-phase-Cruise = Cruise
 sandbox-phase-Route = Transit
 sandbox-phase-Orbit = Loiter
 sandbox-phase-Terminal = Terminal
+sandbox-phase-Weave = Weaving
 sandbox-phase-Hold = Stopped
 sandbox-phase-Inertial = Inertial
 sandbox-offline = No fire control link.

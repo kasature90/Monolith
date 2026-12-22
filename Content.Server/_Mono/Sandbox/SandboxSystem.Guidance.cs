@@ -59,6 +59,7 @@ public sealed partial class SandboxSystem
         if (hold)
         {
             missile.Phase = SandboxPhase.Hold;
+            missile.FlareUntil = TimeSpan.Zero;
             missile.Tracking = false;
             _physics.SetLinearVelocity(uid, Vector2.Zero);
             _physics.SetAngularVelocity(uid, 0f);
@@ -154,6 +155,7 @@ public sealed partial class SandboxSystem
             aim += side * missile.Spread;
         if (range <= missile.StraightRange || flight?.Plan.Weave == false)
             return aim;
+        missile.Phase = SandboxPhase.Weave;
         var angle = missile.WeaveAngle * MathF.PI / 180f;
         var wave = MathF.Sin(MathF.Tau * time / missile.WeavePeriod + missile.Slot * MathF.PI);
         return aim + side * (MathF.Tan(angle) * wave * (range - missile.StraightRange));
@@ -183,6 +185,8 @@ public sealed partial class SandboxSystem
         var direction = _xform.GetWorldRotation(uid).ToWorldVec();
         var side = new Vector2(-direction.Y, direction.X) * (missile.Countermeasures % 2 == 0 ? 1 : -1);
         var decoy = Spawn(missile.Decoy, new MapCoordinates(position, map));
+        if (missile.Flight is { } flight)
+            missile.FlareUntil = _timing.CurTime + flight.Refresh * 2;
         _physics.SetLinearVelocity(decoy, side * missile.DecoySpeed);
         var diverted = 0;
         var seekers = EntityQueryEnumerator<TargetSeekingComponent, TransformComponent>();

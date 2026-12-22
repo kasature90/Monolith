@@ -67,7 +67,7 @@ public sealed class SandboxScope : Control
         foreach (var contact in state.Tracks)
             _names.Add(contact.Name ?? contact.Id.ToString());
         foreach (var missile in state.Missiles)
-            _numbers.Add(missile.Flight.ToString());
+            _numbers.Add(missile.Flaring ? Loc.GetString("sandbox-scope-flare", ("number", missile.Flight)) : missile.Flight.ToString());
     }
 
     private Vector2 Origin => State?.Origin ?? Vector2.Zero;
@@ -136,7 +136,7 @@ public sealed class SandboxScope : Control
                 continue;
             var color = Selection.Contains(missile.Id) ? Color.White : _own;
             handle.DrawCircle(point, 2.5f * UIScale, color);
-            LabelAt(handle, point, _numbers[i], color);
+            LabelAt(handle, point, _numbers[i], missile.Flaring ? _selected : color);
         }
     }
 

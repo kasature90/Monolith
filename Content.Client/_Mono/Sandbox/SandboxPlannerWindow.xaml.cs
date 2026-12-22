@@ -253,7 +253,8 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         {
             var row = Row(Flights, _missileRows, missile.Id, SelectMissile);
             var target = missile.Target is { } id ? state.Tracks.FirstOrDefault(x => x.Id == id).Name ?? id.ToString() : string.Empty;
-            row.Text = Loc.GetString("sandbox-flight", ("number", missile.Flight), ("round", Loc.GetString($"sandbox-round-{missile.Round}")),
+            row.Text = Loc.GetString(missile.Flaring ? "sandbox-flight-flare" : "sandbox-flight",
+                ("number", missile.Flight), ("round", Loc.GetString($"sandbox-round-{missile.Round}")),
                 ("phase", Loc.GetString(missile.Offline && missile.Phase != SandboxPhase.Hold ? "sandbox-no-feed" : $"sandbox-phase-{missile.Phase}")),
                 ("time", missile.Remaining));
             row.ToolTip = Loc.GetString("sandbox-telemetry", ("mode", Loc.GetString($"sandbox-mode-{missile.Mode}")),
@@ -558,7 +559,7 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
             Launch.Disabled = blocked;
         var none = Scope.Selection.Count == 0 || _pending != null;
         Retask.Disabled = none || invalid || uploadOver || !_uploadFits;
-        Hold.Disabled = none || !state.Missiles.Any(x => Scope.Selection.Contains(x.Id) && x.Phase != SandboxPhase.Hold);
+        Hold.Disabled = none || !state.Missiles.Any(x => Scope.Selection.Contains(x.Id) && x.Phase.CanStop());
         Resume.Disabled = none || offline || !state.Missiles.Any(x => Scope.Selection.Contains(x.Id) && x.Phase == SandboxPhase.Hold);
         if (!Destroy.IsConfirming || none)
             Destroy.Disabled = none;

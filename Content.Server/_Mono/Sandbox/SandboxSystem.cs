@@ -229,7 +229,7 @@ public sealed partial class SandboxSystem : EntitySystem
                 target = GetNetEntity(t);
             missiles.Add(new SandboxContact(GetNetEntity(uid), missile.Flight!.Number, missile.Round, missile.Mode,
                 missile.Phase, _xform.GetWorldPosition(uid), target, (int)Math.Ceiling(guided.MaxLifetime - guided.CurrentLifetime),
-                missile.Countermeasures, missile.Load, missile.Flight.Offline));
+                missile.Countermeasures, missile.Load, missile.Flight.Offline, missile.FlareUntil > _timing.CurTime));
         }
         _ui.ServerSendUiMessage(console.Owner, Key, new SandboxState(planner.Revision, origin, planner.Range, online,
             tubes.ToArray(), tracks.ToArray(), missiles.ToArray(), planner.Costs, _capacity.GetValueOrDefault(host),
@@ -350,10 +350,14 @@ public sealed partial class SandboxSystem : EntitySystem
                 if (!Tube(uid.Value, ent.Comp, server, out var tube) || !tube.CanLaunch(args.Rounds[i]))
                     return;
             }
-            else if (!Controlled(ent, host, uid.Value, out _))
+            else if (!Controlled(ent, host, uid.Value, out var controlled))
                 return;
+            else if (args.Order == SandboxOrder.Hold && !controlled.Phase.CanStop())
+                continue;
             selection.Add(uid.Value);
         }
+        if (selection.Count == 0)
+            return;
         SandboxFlight? flight = null;
         if (launching || args.Order == SandboxOrder.Retask)
         {

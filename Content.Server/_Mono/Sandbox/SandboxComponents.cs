@@ -69,6 +69,7 @@ public sealed partial class SandboxMissileComponent : Component
     public bool Blind;
     public bool Threat;
     public float NextDecoy;
+    public TimeSpan FlareUntil;
     public EntityUid? Assigned;
     public int Rank;
     public int GroupSize;

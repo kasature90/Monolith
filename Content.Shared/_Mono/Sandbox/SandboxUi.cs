@@ -16,7 +16,12 @@ public enum SandboxMode : byte { Active, SemiActive, Passive, Cursor }
 public enum SandboxOrder : byte { Launch, Retask, Hold, Resume, Attack, Destroy }
 
 [Serializable, NetSerializable]
-public enum SandboxPhase : byte { Cruise, Route, Orbit, Terminal, Hold, Inertial }
+public enum SandboxPhase : byte { Cruise, Route, Orbit, Terminal, Hold, Inertial, Weave }
+
+public static class SandboxPhaseExtensions
+{
+    public static bool CanStop(this SandboxPhase phase) => phase is not (SandboxPhase.Terminal or SandboxPhase.Weave or SandboxPhase.Hold);
+}
 
 [Serializable, NetSerializable]
 public enum SandboxRound : byte { Empty, Legacy, BVK, BVCM, Atlant }
@@ -81,7 +86,7 @@ public record struct SandboxTrack(NetEntity Id, Vector2 Position, string? Name, 
 
 [Serializable, NetSerializable]
 public record struct SandboxContact(NetEntity Id, int Flight, SandboxRound Round, SandboxMode Mode,
-    SandboxPhase Phase, Vector2 Position, NetEntity? Target, int Remaining, int Decoys, int Load, bool Offline);
+    SandboxPhase Phase, Vector2 Position, NetEntity? Target, int Remaining, int Decoys, int Load, bool Offline, bool Flaring);
 
 [Serializable, NetSerializable]
 public sealed class SandboxState(int revision, Vector2 origin, float range, bool online, SandboxTube[] tubes,

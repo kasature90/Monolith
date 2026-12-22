@@ -78,8 +78,10 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
         };
         ClearTracks.OnPressed += _ =>
         {
+            foreach (var id in Scope.Tracks)
+                _trackRows[id].Select(false, Edited);
             Scope.Tracks.Clear();
-            Edited();
+            TracksChanged();
         };
         Group.OnPressed += _ =>
         {
@@ -154,7 +156,7 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
             if (Scope.Aim is not { } aim)
                 return;
             var company = Filter.Visible && Company.Visible ? Company.SelectedMetadata as string : null;
-            plan = new SandboxPlan(_mode, aim, Scope.Route.ToArray(), _targets,
+            plan = new SandboxPlan(_mode, aim, Scope.Route.ToArray(), _targets.ToArray(),
                 Loiter.Pressed, _mode == SandboxMode.Active && Link.Pressed, Weave.Pressed, company, company != null && CompanyRule.SelectedId == 2);
         }
         var rounds = launch ? selection.Select(id => _tubes[id]).ToArray() : [];
@@ -244,7 +246,7 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
                 _trackRows.Add(id, row);
                 Tracks.AddChild(row);
             }
-            row.Caption = Loc.GetString(track.Locked ? "sandbox-locked" : "sandbox-track", ("name", track.Name ?? track.Id.ToString()),
+            row.Caption = Loc.GetString(track.Locked ? "sandbox-locked" : "sandbox-track", ("name", track.Name?.TrimStart() ?? track.Id.ToString()),
                 ("range", (int)Vector2.Distance(track.Position, state.Origin)));
         }
         foreach (var missile in state.Missiles)
@@ -269,6 +271,7 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
 
         public ScreenButton()
         {
+            ModulateSelfOverride = Color.White;
             ToggleMode = true;
             ClipText = true;
             MinHeight = 26;
@@ -384,7 +387,7 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
             }
             if (_limits != null)
                 _limits.Visible = selected;
-            Button.Text = Caption;
+            InvalidateMeasure();
         }
 
         private static OptionButton Limit(string key, int value)
@@ -437,6 +440,14 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
             Scope.Tracks.Add(id);
             Scope.Aim = state.Tracks.First(t => t.Id == id).Position;
         }
+        _trackRows[id].Select(Scope.Tracks.Contains(id), Edited);
+        TracksChanged();
+    }
+
+    private void TracksChanged()
+    {
+        Tracks.InvalidateMeasure();
+        Tracks.Parent?.InvalidateMeasure();
         Edited();
     }
 
@@ -489,12 +500,12 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
             _uploadFits = count == 0 || _uploadCount == 0 || SandboxTarget.TryAllocate(_targets, _uploadCount, unavailable, _counts);
             _launchFits = count == 0 || _launchCount == 0 || SandboxTarget.TryAllocate(_targets, _launchCount, unavailable, _counts);
         }
-        if (_launchCount > 0 ? !_launchFits : !_uploadFits || _uploadCount == 0)
-            return;
-        for (var i = 0; i < count; i++)
+        var preview = _launchCount > 0 ? _launchFits : _uploadFits && _uploadCount > 0;
+        foreach (var (id, row) in _trackRows)
         {
-            var row = _trackRows[_targets[i].Id];
-            row.Button.Text = Loc.GetString("sandbox-assigned", ("count", _counts[i]), ("track", row.Caption));
+            var index = preview && count > 0 ? Scope.Tracks.IndexOf(id) : -1;
+            row.Button.Text = index < 0 ? row.Caption :
+                Loc.GetString("sandbox-assigned", ("count", _counts[index]), ("track", row.Caption));
         }
     }
 
@@ -504,8 +515,6 @@ public sealed partial class SandboxPlannerWindow : FancyWindow
             return;
         foreach (var row in _tubeRows)
             row.Select(_tubes);
-        foreach (var (id, row) in _trackRows)
-            row.Select(Scope.Tracks.Contains(id), Edited);
         UpdateTargets(state);
         foreach (var (id, button) in _missileRows)
             button.Pressed = Scope.Selection.Contains(id);

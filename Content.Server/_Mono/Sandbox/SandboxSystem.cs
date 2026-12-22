@@ -50,6 +50,7 @@ public sealed partial class SandboxSystem : EntitySystem
 
     [Dependency] private SharedPopupSystem _popup = default!;
     private const SandboxUiKey Key = SandboxUiKey.Key;
+    private HashSet<EntityUid> _pendingLaunchers = new();
     private HashSet<EntityUid> _launcherChanges = new();
     private (EntityUid Launcher, SandboxRound Round, SandboxFlight Flight)? _launch;
 
@@ -62,12 +63,23 @@ public sealed partial class SandboxSystem : EntitySystem
             subs.Event<SandboxCommand>(OnCommand);
             subs.Event<SandboxAim>(OnAim);
         });
+        SubscribeLocalEvent<SandboxLauncherComponent, MapInitEvent>(OnLauncherInit);
+        SubscribeLocalEvent<SandboxLauncherComponent, AnchorStateChangedEvent>(OnLauncherAnchor);
         SubscribeLocalEvent<SandboxLauncherComponent, TakeAmmoEvent>(OnTakeAmmo, before: [_guns.GetType()]);
         SubscribeLocalEvent<SandboxLauncherComponent, EntInsertedIntoContainerMessage>(OnLoadChanged);
         SubscribeLocalEvent<SandboxLauncherComponent, EntRemovedFromContainerMessage>(OnLoadChanged);
         SubscribeLocalEvent<SandboxPlannerComponent, ComponentShutdown>(OnPlannerShutdown);
         SubscribeLocalEvent<SandboxMissileComponent, ComponentShutdown>(OnShutdown);
         SubscribeLocalEvent<SandboxMissileComponent, EntityStartedBeingSeekedTargetEvent>(OnThreat);
+    }
+
+    private void OnLauncherInit(Entity<SandboxLauncherComponent> ent, ref MapInitEvent args) => _pendingLaunchers.Add(ent);
+
+    private void OnLauncherAnchor(Entity<SandboxLauncherComponent> ent, ref AnchorStateChangedEvent args)
+    {
+        _pendingLaunchers.Add(ent);
+        if (args.Transform.GridUid is { } grid)
+            LaunchersChanged(grid);
     }
 
     private void OnTakeAmmo(EntityUid uid, SandboxLauncherComponent component, TakeAmmoEvent args)
@@ -145,6 +157,9 @@ public sealed partial class SandboxSystem : EntitySystem
 
     public override void Update(float frameTime)
     {
+        foreach (var launcher in _pendingLaunchers)
+            _fire.RefreshSandboxLauncher(launcher);
+        _pendingLaunchers.Clear();
         var updated = _missions.Count > 0 && _timing.CurTime >= _nextProcessing;
         if (updated)
         {

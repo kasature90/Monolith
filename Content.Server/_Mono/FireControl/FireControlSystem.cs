@@ -275,6 +275,22 @@ public sealed partial class FireControlSystem : EntitySystem
         component.ControllingServer = null;
     }
 
+    internal void RefreshSandboxLauncher(EntityUid uid)
+    {
+        if (!TryComp<FireControllableComponent>(uid, out var control) || TerminatingOrDeleted(uid))
+            return;
+        if (control.ControllingServer is { } server &&
+            (!TryComp<FireControlServerComponent>(server, out var link) || !link.Controlled.Contains(uid)))
+            control.ControllingServer = null;
+        if (!Transform(uid).Anchored || !_power.IsPowered(uid))
+        {
+            Unregister(uid, control);
+            return;
+        }
+        if (control.ControllingServer == null)
+            TryRegister(uid, control);
+    }
+
     private bool TryRegister(EntityUid controllable, FireControllableComponent? component = null)
     {
         if (!Resolve(controllable, ref component))

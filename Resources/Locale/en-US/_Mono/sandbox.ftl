@@ -44,7 +44,7 @@ sandbox-min-tooltip = Skip this track if there aren't enough missiles for it.
     Set Min to 2 to send at least a pair.
 sandbox-max-tooltip = The most missiles this salvo can send to this track.
 sandbox-flight = {$number} | {$round} | {$phase} | {$time}s
-sandbox-flight-flare = {$number} {$round} | {$phase} + Flare | {$time}s
+sandbox-flight-flare = {$number} {$round}  {$phase}+Flare  {$time}s
 sandbox-scope-flare = {$number} FLARE
 sandbox-telemetry = {$mode} {$target} | Flares left: {$decoys} | CPU: {$cost}
 sandbox-processing = GUIDANCE CPU  {$used}/{$max}
@@ -91,7 +91,8 @@ sandbox-mark-tooltip = Sets the destination after the last waypoint.
 sandbox-tracks-tooltip = { sandbox-cost }
     Spreads the salvo across as many selected tracks as possible.
     Ties go to the tracks you picked first. The last sets the aim point.
-    Counts preview the launch, or the upload if no launcher is selected.
+    Counts show the launch plan, or the upload if no launcher is selected.
+    Company filters can change the split.
 sandbox-any-tooltip = Clears the track list. Company filters still apply.
 sandbox-iff-cost = { sandbox-cost }
     Your ship or the missile has to identify the company first.

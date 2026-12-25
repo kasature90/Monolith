@@ -14,30 +14,44 @@ public sealed partial class NavMapSystem
         (AtmosDirection.South, new Vector2i(0, -1), AtmosDirection.North),
     };
 
-    public override void Update(float frameTime)
-    {
-        // To prevent compute spikes, only one region is flood filled per frame 
-        var query = AllEntityQuery<NavMapComponent>();
+    // Mono Start
+    private Queue<EntityUid> _pendingGrids = new();
+    private HashSet<EntityUid> _queuedGrids = new();
 
-        while (query.MoveNext(out var ent, out var entNavMapRegions))
-            FloodFillNextEnqueuedRegion(ent, entNavMapRegions);
+    public override void FrameUpdate(float frameTime)
+    {
+        // To prevent compute spikes, only one region is flood filled per frame
+        while (_pendingGrids.TryDequeue(out var grid))
+        {
+            _queuedGrids.Remove(grid);
+            if (!TryComp<NavMapComponent>(grid, out var component))
+                continue;
+
+            // If the region is no longer valid, flood the next one in the queue
+            while (component.QueuedRegionsToFlood.TryDequeue(out var owner))
+            {
+                component.QueuedRegionOwners.Remove(owner);
+                if (!component.RegionProperties.TryGetValue(owner, out var region) || region.Seeds.Count == 0)
+                    continue;
+
+                if (component.QueuedRegionsToFlood.Count > 0)
+                    QueueGrid(grid);
+                UpdateRegion(grid, component, owner, region);
+                return;
+            }
+        }
     }
 
-    private void FloodFillNextEnqueuedRegion(EntityUid uid, NavMapComponent component)
+    private void QueueGrid(EntityUid uid)
     {
-        if (!component.QueuedRegionsToFlood.Any())
-            return;
+        if (_queuedGrids.Add(uid))
+            _pendingGrids.Enqueue(uid);
+    }
+    // Mono End
 
-        var regionOwner = component.QueuedRegionsToFlood.Dequeue();
-
-        // If the region is no longer valid, flood the next one in the queue
-        if (!component.RegionProperties.TryGetValue(regionOwner, out var regionProperties) ||
-            !regionProperties.Seeds.Any())
-        {
-            FloodFillNextEnqueuedRegion(uid, component);
-            return;
-        }
-
+    // Mono
+    private void UpdateRegion(EntityUid uid, NavMapComponent component, NetEntity regionOwner, NavMapRegionProperties regionProperties)
+    {
         // Flood fill the region, using the region seeds as starting points
         var (floodedTiles, floodedChunks) = FloodFillRegion(uid, component, regionProperties);
 
@@ -185,119 +199,35 @@ public sealed partial class NavMapSystem
         return true;
     }
 
-    private List<(Vector2i, Vector2i)> GetMergedRegionTiles(HashSet<Vector2i> tiles)
-    {
-        if (!tiles.Any())
-            return new();
-
-        var x = tiles.Select(t => t.X);
-        var minX = x.Min();
-        var maxX = x.Max();
-
-        var y = tiles.Select(t => t.Y);
-        var minY = y.Min();
-        var maxY = y.Max();
-
-        var matrix = new int[maxX - minX + 1, maxY - minY + 1];
-
-        foreach (var tile in tiles)
-        {
-            var a = tile.X - minX;
-            var b = tile.Y - minY;
-
-            matrix[a, b] = 1;
-        }
-
-        return GetMergedRegionTiles(matrix, new Vector2i(minX, minY));
-    }
-
-    private List<(Vector2i, Vector2i)> GetMergedRegionTiles(int[,] matrix, Vector2i offset)
+    // Mono Start
+    internal static List<(Vector2i, Vector2i)> GetMergedRegionTiles(HashSet<Vector2i> tiles)
     {
         var output = new List<(Vector2i, Vector2i)>();
+        if (tiles.Count == 0)
+            return output;
 
-        var rows = matrix.GetLength(0);
-        var cols = matrix.GetLength(1);
-
-        var dp = new int[rows, cols];
-        var coords = (new Vector2i(), new Vector2i());
-        var maxArea = 0;
-
-        var count = 0;
-
-        while (!IsArrayEmpty(matrix))
+        var ordered = tiles.ToArray();
+        Array.Sort(ordered, static (a, b) => a.Y != b.Y ? a.Y.CompareTo(b.Y) : a.X.CompareTo(b.X));
+        var runs = new Dictionary<(int Left, int Right), int>();
+        for (var i = 0; i < ordered.Length; i++)
         {
-            count++;
+            var start = ordered[i];
+            while (i + 1 < ordered.Length && ordered[i + 1].Y == start.Y && ordered[i + 1].X == ordered[i].X + 1)
+                i++;
 
-            if (count > rows * cols)
-                break;
-
-            // Clear old values
-            dp = new int[rows, cols];
-            coords = (new Vector2i(), new Vector2i());
-            maxArea = 0;
-
-            // Initialize the first row of dp
-            for (int j = 0; j < cols; j++)
+            var end = ordered[i];
+            var span = (start.X, end.X);
+            if (runs.TryGetValue(span, out var index) && output[index].Item2.Y == start.Y - 1)
             {
-                dp[0, j] = matrix[0, j];
+                output[index] = (output[index].Item1, end);
+                continue;
             }
 
-            // Calculate dp values for remaining rows
-            for (int i = 1; i < rows; i++)
-            {
-                for (int j = 0; j < cols; j++)
-                    dp[i, j] = matrix[i, j] == 1 ? dp[i - 1, j] + 1 : 0;
-            }
-
-            // Find the largest rectangular area seeded for each position in the matrix
-            for (int i = 0; i < rows; i++)
-            {
-                for (int j = 0; j < cols; j++)
-                {
-                    int minWidth = dp[i, j];
-
-                    for (int k = j; k >= 0; k--)
-                    {
-                        if (dp[i, k] <= 0)
-                            break;
-
-                        minWidth = Math.Min(minWidth, dp[i, k]);
-                        var currArea = Math.Max(maxArea, minWidth * (j - k + 1));
-
-                        if (currArea > maxArea)
-                        {
-                            maxArea = currArea;
-                            coords = (new Vector2i(i - minWidth + 1, k), new Vector2i(i, j));
-                        }
-                    }
-                }
-            }
-
-            // Save the recorded rectangle vertices
-            output.Add((coords.Item1 + offset, coords.Item2 + offset));
-
-            // Removed the tiles covered by the rectangle from matrix
-            for (int i = coords.Item1.X; i <= coords.Item2.X; i++)
-            {
-                for (int j = coords.Item1.Y; j <= coords.Item2.Y; j++)
-                    matrix[i, j] = 0;
-            }
+            runs[span] = output.Count;
+            output.Add((start, end));
         }
 
         return output;
     }
-
-    private bool IsArrayEmpty(int[,] matrix)
-    {
-        for (int i = 0; i < matrix.GetLength(0); i++)
-        {
-            for (int j = 0; j < matrix.GetLength(1); j++)
-            {
-                if (matrix[i, j] == 1)
-                    return false;
-            }
-        }
-
-        return true;
-    }
+    // Mono End
 }

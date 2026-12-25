@@ -54,6 +54,8 @@ public sealed partial class NavMapComponent : Component
     [ViewVariables(VVAccess.ReadOnly)]
     public Queue<NetEntity> QueuedRegionsToFlood = new();
 
+    public HashSet<NetEntity> QueuedRegionOwners = new(); // Mono
+
     /// <summary>
     /// A look up table to get a list of region owners associated with a flood filled chunk.
     /// </summary>

@@ -84,11 +84,7 @@ public abstract partial class SharedNavMapSystem : EntitySystem
     public void AddOrUpdateNavMapRegion(EntityUid uid, NavMapComponent component, NetEntity regionOwner, NavMapRegionProperties regionProperties)
     {
         // Check if a new region has been added or an existing one has been altered
-        // Mono Start
-        var isDirty = !component.RegionProperties.TryGetValue(regionOwner, out var oldProperties) ||
-                      oldProperties with { Seeds = regionProperties.Seeds } != regionProperties ||
-                      !SameSeeds(oldProperties.Seeds, regionProperties.Seeds);
-        // Mono End
+        var isDirty = !component.RegionProperties.TryGetValue(regionOwner, out var oldProperties) || !SameRegion(oldProperties, regionProperties); // Mono
 
         if (isDirty)
         {
@@ -100,6 +96,9 @@ public abstract partial class SharedNavMapSystem : EntitySystem
     }
 
     // Mono Start
+    protected static bool SameRegion(NavMapRegionProperties previous, NavMapRegionProperties current) =>
+        previous with { Seeds = current.Seeds } == current && SameSeeds(previous.Seeds, current.Seeds);
+
     private static bool SameSeeds(HashSet<Vector2i> previous, HashSet<Vector2i> current)
     {
         if (previous.Count != current.Count)

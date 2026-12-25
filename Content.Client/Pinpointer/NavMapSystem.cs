@@ -60,38 +60,39 @@ public sealed partial class NavMapSystem : SharedNavMapSystem
                 return;
         }
 
-        // Update region data and queue new regions for flooding
-        var prevRegionOwners = component.RegionProperties.Keys.ToList();
-        var validRegionOwners = new List<NetEntity>();
+        // Mono Start
+        // Remove stale region owners
+        foreach (var owner in component.RegionProperties.Keys)
+        {
+            if (!regions.TryGetValue(owner, out var region) || region.Seeds.Count == 0)
+                RemoveNavMapRegion(uid, component, owner);
+        }
+        // Mono End
 
+        // Update region data and queue new regions for flooding
         foreach (var (regionOwner, regionData) in regions)
         {
             if (!regionData.Seeds.Any())
                 continue;
 
-            var unchanged = component.RegionProperties.TryGetValue(regionOwner, out var previous)
-                && previous.Seeds.SetEquals(regionData.Seeds);
+            // Mono Start
+            if (component.RegionProperties.TryGetValue(regionOwner, out var previous) &&
+                SameRegion(previous, regionData) && component.RegionOverlays.ContainsKey(regionOwner))
+                continue;
+
             component.RegionProperties[regionOwner] = regionData;
-            validRegionOwners.Add(regionOwner);
-
-            if (unchanged && component.RegionOverlays.ContainsKey(regionOwner))
-                continue;
-
-            if (component.QueuedRegionsToFlood.Contains(regionOwner))
-                continue;
-
-            component.QueuedRegionsToFlood.Enqueue(regionOwner);
+            QueueRegion(regionOwner);
+            // Mono End
         }
-
-        // Remove stale region owners
-        var regionOwnersToRemove = prevRegionOwners.Except(validRegionOwners);
-
-        foreach (var regionOwnerRemoved in regionOwnersToRemove)
-            RemoveNavMapRegion(uid, component, regionOwnerRemoved);
 
         // Modify chunks
         foreach (var (origin, chunk) in modifiedChunks)
         {
+            // Mono Start
+            if (component.Chunks.TryGetValue(origin, out var old) && old.TileData.AsSpan().SequenceEqual(chunk))
+                continue;
+            // Mono End
+
             var newChunk = new NavMapChunk(origin);
             Array.Copy(chunk, newChunk.TileData, chunk.Length);
             component.Chunks[origin] = newChunk;
@@ -112,11 +113,20 @@ public sealed partial class NavMapSystem : SharedNavMapSystem
             if (!component.ChunkToRegionOwnerTable.TryGetValue(origin, out var affectedOwners))
                 return;
 
+            // Mono Start
             foreach (var affectedOwner in affectedOwners)
-            {
-                if (!component.QueuedRegionsToFlood.Contains(affectedOwner))
-                    component.QueuedRegionsToFlood.Enqueue(affectedOwner);
-            }
+                QueueRegion(affectedOwner);
         }
+
+        void QueueRegion(NetEntity owner)
+        {
+            if (!component.QueuedRegionOwners.Add(owner))
+                return;
+
+            if (component.QueuedRegionsToFlood.Count == 0)
+                QueueGrid(uid);
+            component.QueuedRegionsToFlood.Enqueue(owner);
+        }
+        // Mono End
     }
 }

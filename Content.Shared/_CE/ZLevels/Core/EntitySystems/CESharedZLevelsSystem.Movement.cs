@@ -16,6 +16,10 @@ namespace Content.Shared._CE.ZLevels.Core.EntitySystems;
 public abstract partial class CESharedZLevelsSystem
 {
     private readonly List<EntityUid> _dirtyMovementBodies = new();
+    // Mono Start
+    private HashSet<EntityUid> _dirtyMovementSet = new();
+    private bool _pruneDirtyMovement;
+    // Mono End
 
     private void InitializeMovement()
     {
@@ -144,10 +148,10 @@ public abstract partial class CESharedZLevelsSystem
 
     private void OnMoveEvent(Entity<CEZPhysicsComponent> entity, ref MoveEvent args)
     {
-        if (_dirtyMovementBodies.Contains(entity))
-            return;
-
-        _dirtyMovementBodies.Add(entity);
+        // Mono Start
+        if (_dirtyMovementSet.Add(entity))
+            _dirtyMovementBodies.Add(entity);
+        // Mono End
     }
 
     private void OnZLevelMapMove(Entity<CEZPhysicsComponent> ent, ref CEZLevelMapMoveEvent args)
@@ -497,6 +501,10 @@ public abstract partial class CESharedZLevelsSystem
         }
 
         _dirtyMovementBodies.Clear();
+        // Mono Start
+        _dirtyMovementSet.Clear();
+        _pruneDirtyMovement = false;
+        // Mono End
     }
 }
 

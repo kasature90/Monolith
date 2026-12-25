@@ -19,8 +19,18 @@ public abstract partial class CESharedZLevelsSystem
 
         UpdateCalls = 0;
 
+        // Mono Start
         if (_net.IsClient && !_clientSimulation)
+        {
+            if (_pruneDirtyMovement)
+            {
+                _dirtyMovementBodies.RemoveAll(uid => !ZPhysicsQuery.HasComp(uid) && _dirtyMovementSet.Remove(uid));
+                _pruneDirtyMovement = false;
+            }
+
             return;
+        }
+        // Mono End
 
         UpdateZPhysics(frameTime);
     }
@@ -33,19 +43,17 @@ public abstract partial class CESharedZLevelsSystem
         {
             var uid = _activeBodies[i];
 
+            // Mono Start
             if (!ZPhysicsQuery.TryComp(uid, out var zPhysicsComponent) ||
                 !_transformQuery.TryComp(uid, out var xform) ||
-                !_physicsQuery.TryComp(uid, out var physics))
+                !_physicsQuery.TryComp(uid, out var physics) ||
+                !_zMapQuery.HasComp(xform.MapUid))
             {
+                _activeBodySet.Remove(uid);
                 _activeBodies.RemoveAt(i);
                 continue;
             }
-
-            if (!_zMapQuery.HasComp(xform.MapUid))
-            {
-                _activeBodies.RemoveAt(i);
-                continue;
-            }
+            // Mono End
 
             // Mono: The client only handles predicted stuff (non-predicted is the server's problem)
             if (_net.IsClient && !physics.Predict)

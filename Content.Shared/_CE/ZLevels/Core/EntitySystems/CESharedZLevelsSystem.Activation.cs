@@ -13,6 +13,7 @@ namespace Content.Shared._CE.ZLevels.Core.EntitySystems;
 public abstract partial class CESharedZLevelsSystem
 {
     private readonly List<EntityUid> _activeBodies = new();
+    private HashSet<EntityUid> _activeBodySet = new(); // Mono
 
     public IReadOnlyList<EntityUid> ActiveBodies => _activeBodies;
 
@@ -45,6 +46,11 @@ public abstract partial class CESharedZLevelsSystem
 
     private void OnShutdown(Entity<CEZPhysicsComponent> entity, ref ComponentShutdown args)
     {
+        // Mono Start
+        if (_net.IsClient && !_clientSimulation && _dirtyMovementSet.Contains(entity))
+            _pruneDirtyMovement = true;
+        // Mono End
+
         SleepBody((entity, entity));
     }
 
@@ -95,7 +101,7 @@ public abstract partial class CESharedZLevelsSystem
         if (!Resolve(entity, ref entity.Comp, false))
             return;
 
-        if (_activeBodies.Contains(entity))
+        if (!_activeBodySet.Add(entity)) // Mono
             return;
 
         entity.Comp.Sleeping = false;
@@ -113,7 +119,10 @@ public abstract partial class CESharedZLevelsSystem
         entity.Comp.Sleeping = true;
         entity.Comp.SleepTimer = 0f;
 
-        _activeBodies.Remove(entity);
+        // Mono Start
+        if (_activeBodySet.Remove(entity))
+            _activeBodies.Remove(entity);
+        // Mono End
     }
 
     [PublicAPI]

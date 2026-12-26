@@ -169,8 +169,13 @@ public abstract partial class SharedGunSystem : EntitySystem
         if (ent.Owner != GetEntity(msg.Gun))
             return;
 
-        ent.Comp.PhaseProjectiles = false; // Mono
-        ent.Comp.ShootCoordinates = GetCoordinates(msg.Coordinates);
+        // Mono Start
+        if (!TryResolveAim(user.Value, GetCoordinates(msg.Coordinates), out var aim))
+            return;
+
+        ent.Comp.PhaseProjectiles = false;
+        ent.Comp.ShootCoordinates = aim;
+        // Mono End
         // Goob edit start
         var potentialTarget = GetEntity(msg.Target);
         if (ent.Comp.Target == null || !ent.Comp.BurstActivated || !ent.Comp.LockOnTargetBurst)

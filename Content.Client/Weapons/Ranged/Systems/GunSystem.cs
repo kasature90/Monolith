@@ -245,7 +245,7 @@ public sealed partial class GunSystem : SharedGunSystem
         }
 
         // Define target coordinates relative to gun entity, so that network latency on moving grids doesn't fuck up the target location.
-        var coordinates = TransformSystem.ToCoordinates(entity, mousePos);
+        var coordinates = GetAimOffset(entity, gunUid, mousePos); // Mono
 
         NetEntity? target = null;
         if (_state.CurrentState is GameplayStateBase screen)
